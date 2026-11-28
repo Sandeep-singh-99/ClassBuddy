@@ -29,12 +29,9 @@ export default function Testimonials() {
     <section className="py-24 sm:py-32 border-t border-black/[0.08] dark:border-white/[0.08] bg-background">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Section Header */}
-        <div className="text-left max-w-2xl space-y-3">
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary font-semibold">
-            // Feedback
-          </p>
+        <div className="text-left max-w-2xl">
           <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-foreground leading-[1.1]">
-            Trusted by learners and educators at scale.
+            What users say
           </h2>
         </div>
 

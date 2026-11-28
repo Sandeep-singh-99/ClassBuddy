@@ -17,10 +17,6 @@ export default function Footer() {
               </span>
             </Link>
 
-            <p className="text-xs text-muted-foreground leading-relaxed max-w-sm">
-              The AI operating system for modern academic workflows. Synthesizing
-              lectures, testing retention, and automating evaluations.
-            </p>
 
             <div className="flex items-center gap-3 pt-2">
               <a

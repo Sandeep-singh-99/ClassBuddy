@@ -12,17 +12,10 @@ export default function FeaturesComponents() {
     <section id="features" className="py-24 sm:py-32 bg-background relative overflow-hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Section Header with small uppercase label above bold headline */}
-        <div className="text-left max-w-2xl space-y-3">
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary font-semibold">
-            // Core Architecture
-          </p>
+        <div className="text-left max-w-2xl">
           <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-foreground leading-[1.1]">
-            Engineered for depth, speed, and real retention.
+            What you can do
           </h2>
-          <p className="text-base text-muted-foreground leading-relaxed">
-            Replace fragmented study tools with a unified operating system built for
-            lecture synthesis, interactive testing, and classroom management.
-          </p>
         </div>
 
         {/* Varied Bento Grid (2:1 and 1:1 modules) */}
@@ -44,8 +37,7 @@ export default function FeaturesComponents() {
                   AI Lecture & Syllabus Synthesis
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1 max-w-lg leading-relaxed">
-                  Ingests complex 80-page slide decks, syllabi, and research papers.
-                  Extracts core formulas, builds hierarchy, and renders markdown summaries in seconds.
+                  Turn slides, syllabi, and papers into notes with key formulas.
                 </p>
               </div>
             </div>
@@ -87,7 +79,7 @@ export default function FeaturesComponents() {
                   Adaptive Quiz Generator
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                  Questions calibrate dynamically to your knowledge gaps, testing retention with instant rubric explanations.
+                  Practice with questions that adapt to your weak spots.
                 </p>
               </div>
             </div>
@@ -122,7 +114,7 @@ export default function FeaturesComponents() {
                   AI Mock Technical Interviews
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                  Simulate interactive tech screenings and viva questions with instant feedback on clarity, accuracy, and depth.
+                  Practice technical interviews and oral exams with instant feedback.
                 </p>
               </div>
             </div>
@@ -162,8 +154,7 @@ export default function FeaturesComponents() {
                   Automated Rubric Assignment Grading
                 </h3>
                 <p className="text-sm text-muted-foreground mt-1 max-w-lg leading-relaxed">
-                  Educators create classrooms, publish markdown assignments with deadlines,
-                  and let AI evaluate submissions against customizable criteria. Saves 10+ hours every week.
+                  Create classes, post assignments, and grade with custom rubrics.
                 </p>
               </div>
             </div>
