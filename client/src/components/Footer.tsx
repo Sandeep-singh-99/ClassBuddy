@@ -81,11 +81,6 @@ export default function Footer() {
                   Showcase
                 </a>
               </li>
-              <li>
-                <a href="#pricing" className="hover:text-foreground transition-colors">
-                  Pricing
-                </a>
-              </li>
             </ul>
           </div>
 
