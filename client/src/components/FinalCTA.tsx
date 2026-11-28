@@ -19,17 +19,12 @@ export default function FinalCTA() {
         />
 
         <div className="relative z-10 max-w-2xl mx-auto space-y-6">
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary font-semibold">
-            // Get Started
-          </p>
-
           <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.035em] text-foreground leading-[1.1]">
-            Supercharge your academic performance today.
+            Get started with ClassBuddy
           </h2>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Join over 10,000 students and educators turning complex lectures into
-            retained knowledge. Free forever tier, no card required.
+            No card required.
           </p>
 
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">

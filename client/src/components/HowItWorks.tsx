@@ -12,23 +12,23 @@ export default function HowItWorks() {
   const steps = [
     {
       step: "01",
-      title: "Ingest Syllabus & Notes",
+      title: "Add course materials",
       description:
-        "Upload lecture PDFs, textbook chapters, or syllabus outlines. If you are a student, join your educator's classroom group with a simple 6-character code.",
+        "Upload course files or join a classroom with a six-character code.",
       icon: FileUp,
     },
     {
       step: "02",
-      title: "Multi-Agent Synthesis",
+      title: "Generate study materials",
       description:
-        "LangGraph multi-agent models extract core formulas, outline hierarchy, generate flash notes, and assemble adaptive quiz banks in under 2 seconds.",
+        "Create notes, flashcards, and quizzes from your materials.",
       icon: Cpu,
     },
     {
       step: "03",
-      title: "Practice & Master",
+      title: "Practice and review",
       description:
-        "Complete adaptive quizzes with line-by-line rubric explanations, simulate mock interviews, and submit assignments with instant grading feedback.",
+        "Take quizzes, try mock interviews, or review assignment feedback.",
       icon: Award,
     },
   ];
@@ -37,16 +37,10 @@ export default function HowItWorks() {
     <section id="how-it-works" className="py-24 sm:py-32 border-y border-black/[0.08] dark:border-white/[0.08] bg-muted/20 relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
         {/* Section Header */}
-        <div className="text-left max-w-2xl space-y-3">
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary font-semibold">
-            // Workflow
-          </p>
+        <div className="text-left max-w-2xl">
           <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-foreground leading-[1.1]">
-            From raw lecture materials to exam mastery in three steps.
+            How it works
           </h2>
-          <p className="text-base text-muted-foreground leading-relaxed">
-            Zero tedious manual formatting. Everything links directly to your course syllabus.
-          </p>
         </div>
 
         {/* 3 Steps with Connecting Line */}

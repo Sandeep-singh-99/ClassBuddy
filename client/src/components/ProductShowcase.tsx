@@ -25,16 +25,10 @@ export default function ProductShowcase() {
     <section id="showcase" className="py-24 sm:py-32 bg-background relative overflow-hidden">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section Header */}
-        <div className="text-left max-w-2xl space-y-3">
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary font-semibold">
-            // Interactive Workspace
-          </p>
+        <div className="text-left max-w-2xl">
           <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-foreground leading-[1.1]">
-            Experience the core tools live.
+            Try the demo
           </h2>
-          <p className="text-base text-muted-foreground leading-relaxed">
-            Click through the modules below to test how notes, quizzes, and grading operate in production.
-          </p>
         </div>
 
         {/* Minimalist Tab Selector (Linear pill style) */}

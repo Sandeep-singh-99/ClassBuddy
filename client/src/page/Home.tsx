@@ -8,7 +8,6 @@ const FeaturesComponents = lazy(
 );
 const HowItWorks = lazy(() => import("@/components/HowItWorks"));
 const ProductShowcase = lazy(() => import("@/components/ProductShowcase"));
-const PricingSection = lazy(() => import("@/components/PricingSection"));
 const Testimonials = lazy(() => import("@/components/Testimonials"));
 const FAQSection = lazy(() => import("@/components/FAQSection"));
 const FinalCTA = lazy(() => import("@/components/FinalCTA"));
@@ -43,22 +42,17 @@ export default function Home() {
         <ProductShowcase />
       </Suspense>
 
-      {/* 7. Pricing Section with Recommended Highlight */}
-      <Suspense fallback={<div className="h-96 animate-pulse bg-muted/20" />}>
-        <PricingSection />
-      </Suspense>
-
-      {/* 8. Testimonials with Verified Badges */}
+      {/* 7. Testimonials with Verified Badges */}
       <Suspense fallback={<TestimonialSkeleton />}>
         <Testimonials />
       </Suspense>
 
-      {/* 9. FAQ Accordion */}
+      {/* 8. FAQ Accordion */}
       <Suspense fallback={<FAQSkeleton />}>
         <FAQSection />
       </Suspense>
 
-      {/* 10. Final Conversion Banner */}
+      {/* 9. Final Conversion Banner */}
       <Suspense fallback={<div className="h-64 animate-pulse bg-muted/20" />}>
         <FinalCTA />
       </Suspense>

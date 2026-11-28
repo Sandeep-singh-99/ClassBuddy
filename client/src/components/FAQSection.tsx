@@ -8,29 +8,29 @@ interface FAQItem {
 
 const faqs: FAQItem[] = [
   {
-    question: "How does ClassBuddy extract formulas and notes from my slides?",
+    question: "What can ClassBuddy turn into notes?",
     answer:
-      "ClassBuddy leverages vision-enabled LangGraph agents and Gemini 2.5 Flash. It parses PDF equations, tables, slide hierarchies, and lecture audio into structured markdown notes with zero hallucinated fluff.",
+      "ClassBuddy turns slides, PDFs, and lecture audio into Markdown notes, including equations and tables.",
   },
   {
-    question: "Can educators customize the grading rubric for assignments?",
+    question: "Can teachers customize grading rubrics?",
     answer:
-      "Yes. Educators define customized grading rubrics with weighted criteria (e.g. proof correctness, algorithm efficiency, code quality). The AI auto-evaluates submissions line-by-line while leaving 100% override authority with the instructor.",
+      "Yes. Teachers set weighted criteria and can override any AI-generated grade.",
   },
   {
-    question: "How do classroom groups work with 6-character codes?",
+    question: "How do I join a classroom?",
     answer:
-      "Teachers create a cohort group in 10 seconds. ClassBuddy generates a secure 6-character code (e.g. 'CS101B'). Students enter this code to immediately sync broadcasted notes, study materials, and assignments.",
+      "Enter your teacher’s six-character code to access shared materials and assignments.",
   },
   {
-    question: "Is my coursework, student data, and research content secure?",
+    question: "How do you protect my data?",
     answer:
-      "Yes. ClassBuddy enforces RFC 7636 PKCE OAuth 2.0 authorization, encrypted token cookies, and tenant-isolated databases. Your uploaded course documents are never shared or used to train public foundation models.",
+      "ClassBuddy protects sign-ins and isolates classroom data. Uploaded documents stay private and are excluded from public AI model training.",
   },
   {
-    question: "What is included in the Free Starter plan?",
+    question: "What can I use for free?",
     answer:
-      "Individual students can synthesize up to 15 full lecture note decks per month, generate 30 adaptive practice quizzes, and join up to 3 classroom groups with zero time limit and no credit card required.",
+      "Students can generate 15 sets of notes per month, create 30 practice quizzes, and join up to three classrooms.",
   },
 ];
 
@@ -45,12 +45,9 @@ export default function FAQSection() {
     <section id="faq" className="py-24 sm:py-32 bg-background border-t border-black/[0.08] dark:border-white/[0.08]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Section Header */}
-        <div className="text-left space-y-3">
-          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-primary font-semibold">
-            // FAQ
-          </p>
+        <div className="text-left">
           <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-foreground leading-[1.1]">
-            Frequently answered questions.
+            Frequently asked questions
           </h2>
         </div>
 

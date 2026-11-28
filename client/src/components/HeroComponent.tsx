@@ -35,23 +35,14 @@ export default function HeroComponent() {
       />
 
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Monolithic Announcement Pill */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-card border border-black/[0.08] dark:border-white/[0.08] shadow-xs text-[11px] sm:text-xs font-medium text-foreground hover:border-foreground/20 transition-all cursor-default max-w-[92vw]">
-          <span className="flex h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
-          <span className="text-muted-foreground shrink-0">ClassBuddy 2.4</span>
-          <span className="text-foreground/30">•</span>
-          <span className="text-foreground truncate">Adaptive AI Study Workspace</span>
-        </div>
-
         {/* Hero Title: 28px on mobile (375px), 52px on tablet, 76px on desktop */}
         <h1 className="text-[28px] sm:text-5xl lg:text-[76px] font-bold tracking-[-0.03em] text-foreground leading-[1.12] sm:leading-[1.05] max-w-4xl mx-auto">
-          The AI workspace for serious learners & educators.
+          AI tools for students and teachers
         </h1>
 
         {/* Crisp one-line subtext */}
         <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed font-normal">
-          Synthesize complex lecture slides into structured study guides, generate
-          exam-ready quizzes, and run automated rubric grading in seconds.
+          Turn slides into study notes, practice with quizzes, and grade with custom rubrics.
         </p>
 
         {/* Primary & Secondary CTAs */}
@@ -94,18 +85,6 @@ export default function HeroComponent() {
           </a>
         </div>
 
-        {/* Micro guarantees */}
-        <div className="pt-2 flex items-center justify-center gap-5 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Free forever tier
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> No card required
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-primary" /> 60s setup
-          </span>
-        </div>
       </div>
 
       {/* High-Fidelity Linear-Grade Workspace Mockup */}
