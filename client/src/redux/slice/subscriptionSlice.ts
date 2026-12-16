@@ -25,6 +25,7 @@ export const fetchSubscription = createAsyncThunk(
             "Fetching subscription failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching subscription failed");
     }
   }
 );
@@ -43,6 +44,7 @@ export const createSubscriptionPlan = createAsyncThunk(
             "Creating plan failed"
         );
       }
+      return thunkApi.rejectWithValue("Creating plan failed");
     }
   }
 );
@@ -64,6 +66,7 @@ export const updateSubscriptionPlan = createAsyncThunk(
             "Updating plan failed"
         );
       }
+      return thunkApi.rejectWithValue("Updating plan failed");
     }
   }
 );
@@ -82,6 +85,7 @@ export const deleteSubscriptionPlan = createAsyncThunk(
             "Deleting plan failed"
         );
       }
+      return thunkApi.rejectWithValue("Deleting plan failed");
     }
   }
 );
@@ -100,6 +104,7 @@ export const fetchStudentSubscriptionPlans = createAsyncThunk(
             "Fetching student plans failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching student plans failed");
     }
   }
 );

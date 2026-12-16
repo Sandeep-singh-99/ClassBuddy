@@ -72,6 +72,7 @@ export function SubscriptionPlansDialog({
   const baselineMonthlyRate = useMemo(() => {
     if (sortedPlans.length <= 1) return null;
     const shortestPlan = sortedPlans[0];
+    if (!shortestPlan) return null;
     return (shortestPlan.amount / Math.max(shortestPlan.validity_days, 1)) * 30;
   }, [sortedPlans]);
 

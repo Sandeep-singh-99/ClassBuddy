@@ -16,6 +16,7 @@ export const teacherNotes = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching notes failed");
     }
   }
 );
@@ -32,6 +33,7 @@ export const teachersGetNoteById = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Fetching note by ID failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching note by ID failed");
     }
   }
 );
@@ -46,6 +48,7 @@ export const deleteNoteById = createAsyncThunk("notes/delete-note-by-id", async 
         error.response?.data?.detail ?? error.message ?? "Deleting note by ID failed"
       );
     }
+    return thunkApi.rejectWithValue("Deleting note by ID failed");
   }
 })
 
@@ -58,7 +61,8 @@ export const studentJoinGroupNote = createAsyncThunk("notes/student-join-group-n
       return thunkApi.rejectWithValue(
         error.response?.data?.detail ?? error.message ?? "Joining group note failed"
       );
-    }  
+    }
+    return thunkApi.rejectWithValue("Joining group note failed");
   }
 })
 

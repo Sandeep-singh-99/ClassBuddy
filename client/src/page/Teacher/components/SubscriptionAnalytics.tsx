@@ -118,8 +118,8 @@ export const SubscriptionAnalytics = ({
     // Calculate recent delta between last 2 data points
     let trend = 0;
     if (formatted.length >= 2) {
-      const recent = formatted[formatted.length - 1].total;
-      const previous = formatted[formatted.length - 2].total;
+      const recent = formatted[formatted.length - 1]?.total ?? 0;
+      const previous = formatted[formatted.length - 2]?.total ?? 0;
       trend = recent - previous;
     }
 
@@ -358,7 +358,7 @@ export const SubscriptionAnalytics = ({
                       <ChartTooltipContent
                         className="bg-card text-card-foreground border-border shadow-xl rounded-xl p-3"
                         labelFormatter={(_, payload) => {
-                          if (payload && payload.length > 0) {
+                          if (payload && payload.length > 0 && payload[0]) {
                             const dataItem = payload[0].payload;
                             return (
                               <div className="space-y-1">
@@ -417,7 +417,7 @@ export const SubscriptionAnalytics = ({
                       <ChartTooltipContent
                         className="bg-card text-card-foreground border-border shadow-xl rounded-xl p-3"
                         labelFormatter={(_, payload) => {
-                          if (payload && payload.length > 0) {
+                          if (payload && payload.length > 0 && payload[0]) {
                             const dataItem = payload[0].payload;
                             return (
                               <div className="space-y-1">
@@ -473,7 +473,7 @@ export const SubscriptionAnalytics = ({
                       <ChartTooltipContent
                         className="bg-card text-card-foreground border-border shadow-xl rounded-xl p-3"
                         labelFormatter={(_, payload) => {
-                          if (payload && payload.length > 0) {
+                          if (payload && payload.length > 0 && payload[0]) {
                             const dataItem = payload[0].payload;
                             return (
                               <div className="space-y-1">

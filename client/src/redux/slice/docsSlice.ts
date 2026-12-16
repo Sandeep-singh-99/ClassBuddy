@@ -17,9 +17,10 @@ export const DocsUpload = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Generating notes failed"
+          error.response?.data?.detail ?? error.message ?? "Uploading document failed"
         );
       }
+      return thunkApi.rejectWithValue("Uploading document failed");
     }
   }
 );
@@ -31,9 +32,10 @@ export const DocsFetch = createAsyncThunk("docs/fetch", async (_, thunkApi) => {
   } catch (error) {
     if (error instanceof AxiosError) {
       return thunkApi.rejectWithValue(
-        error.response?.data?.detail ?? error.message ?? "Generating notes failed"
+        error.response?.data?.detail ?? error.message ?? "Fetching documents failed"
       );
     }
+    return thunkApi.rejectWithValue("Fetching documents failed");
   }
 });
 
@@ -46,9 +48,10 @@ export const DocsFetchById = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Generating notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching document failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching document failed");
     }
   }
 );
@@ -64,9 +67,10 @@ export const DocsStudentFetch = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Generating notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching student documents failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching student documents failed");
     }
   }
 );
@@ -78,9 +82,10 @@ export const DocsDelete = createAsyncThunk("docs/delete", async (docId: string, 
   } catch (error) {
     if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Generating notes failed"
+          error.response?.data?.detail ?? error.message ?? "Deleting document failed"
         );
       }
+    return thunkApi.rejectWithValue("Deleting document failed");
   }
 })
 

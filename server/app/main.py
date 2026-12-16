@@ -1,9 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import asyncio
 
 from app.api.v1.api import app_router
 from app.api.v1.endpoints.inngest_route import router as inngest_router
+from app.config.db import SessionLocal
+from app.services.oauth_service import OAuthService
 
 from app.utils import socket_manager
 
@@ -22,6 +25,16 @@ load_dotenv()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting ClassBuddy API")
+
+    def _seed_oauth_clients():
+        with SessionLocal() as db:
+            OAuthService.get_or_create_default_clients(db)
+
+    try:
+        await asyncio.to_thread(_seed_oauth_clients)
+        logger.info("Default OAuth clients verified")
+    except Exception:
+        logger.warning("Failed to seed default OAuth clients on startup", exc_info=True)
 
     try:
         await socket_manager.manager.start_listener()

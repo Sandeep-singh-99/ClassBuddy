@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { fetchSSEStream, type SSEEventData } from "@/helper/sseStream";
 
 export interface UseAIStreamOptions {
@@ -24,8 +24,14 @@ export function useAIStream(options?: UseAIStreamOptions) {
     }
   }, []);
 
+  useEffect(() => {
+    return () => {
+      abortStream();
+    };
+  }, [abortStream]);
+
   const startStream = useCallback(
-    async (prompt: string, systemPrompt?: string, customBody?: Record<string, any>, customUrl?: string) => {
+    async (prompt: string, systemPrompt?: string, customBody?: Record<string, unknown>, customUrl?: string) => {
       abortStream();
 
       setIsStreaming(true);
@@ -59,9 +65,9 @@ export function useAIStream(options?: UseAIStreamOptions) {
             if (options?.onError) options.onError(err);
           },
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         setIsStreaming(false);
-        setError(err.message || "Failed to stream response");
+        setError(err instanceof Error ? err.message : "Failed to stream response");
       }
     },
     [abortStream, defaultUrl, options]

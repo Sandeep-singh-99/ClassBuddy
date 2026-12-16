@@ -11,7 +11,7 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserResponse)
 @limiter.limit("10/minute")
-async def register(
+def register(
     request: Request,
     user_data: UserCreate = Depends(UserCreate.as_form),
     image: UploadFile = File(None),

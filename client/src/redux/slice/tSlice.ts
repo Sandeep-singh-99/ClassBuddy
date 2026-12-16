@@ -16,6 +16,7 @@ export const viewAllTeacher = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Fetching teachers failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching teachers failed");
     }
   }
 );
@@ -40,6 +41,7 @@ export const joinTeacherGroup = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Joining teacher group failed"
         );
       }
+      return thunkApi.rejectWithValue("Joining teacher group failed");
     }
   }
 );
@@ -58,6 +60,7 @@ export const JoinedCheckStatus = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Checking joined status failed"
         );
       }
+      return thunkApi.rejectWithValue("Checking joined status failed");
     }
   }
 );
@@ -73,6 +76,7 @@ export const GroupJoinStudents = createAsyncThunk("teacher/group-join-students",
         error.response?.data?.detail ?? error.message ?? "Fetching group joined students failed"
       );
     }
+    return thunkApi.rejectWithValue("Fetching group joined students failed");
   }
 });
 
@@ -88,6 +92,7 @@ export const getNoteById = createAsyncThunk("teacher/get-note-by-id", async (not
         error.response?.data?.detail ?? error.message ?? "Fetching note failed"
       );
     }
+    return thunkApi.rejectWithValue("Fetching note failed");
   }
 })
 
@@ -103,6 +108,7 @@ export const saveNotes = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Saving notes failed"
         );
       }
+      return thunkApi.rejectWithValue("Saving notes failed");
     }
   }
 );
@@ -125,6 +131,7 @@ export const updateNotes = createAsyncThunk("teacher/update-notes", async (data:
         error.response?.data?.detail ?? error.message ?? "Updating notes failed"
       );
     }
+    return thunkApi.rejectWithValue("Updating notes failed");
   }
 })
 
@@ -148,6 +155,7 @@ export const fetchTeacherGroupStatus = createAsyncThunk(
 
 interface TState {
   teachers: TViewAllState[];
+  joinedGroups: TViewAllState[];
   joinedStatus: Record<string, boolean>;
   hasGroup: boolean | null;
   groupCount: number;
@@ -159,6 +167,7 @@ interface TState {
 
 const initialState: TState = {
   teachers: [],
+  joinedGroups: [],
   joinedStatus: {},
   hasGroup: null,
   groupCount: 0,
@@ -241,7 +250,7 @@ const tSlice = createSlice({
     builder.addCase(GroupJoinStudents.fulfilled, (state, action) => {
       state.loading = false;
       state.error = null;
-      state.teachers = action.payload;
+      state.joinedGroups = action.payload;
     });
 
     builder.addCase(GroupJoinStudents.rejected, (state, action) => {

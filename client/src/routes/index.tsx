@@ -2,6 +2,7 @@ import { createBrowserRouter } from "react-router-dom";
 import { Suspense, lazy } from "react";
 import App from "@/App";
 import RoleProtectedRoute from "@/components/ProtectedRoute/RoleProtectedRoute";
+import RouteErrorBoundary from "@/components/RouteErrorBoundary";
 import NotFound from "@/page/NotFound";
 // Lazy-loaded pages
 const Home = lazy(() => import("@/page/Home"));
@@ -45,6 +46,7 @@ const TInsight = lazy(() => import("@/page/Teacher/Insight/TInsight"));
 
 // Skeletons
 import DashboardSkeleton from "@/components/skeletons/DashboardSkeleton";
+import DocumentQASkeleton from "@/components/skeletons/DocumentQASkeleton";
 const PaymentPage = lazy(() => import("@/page/Teacher/PaymentPage"));
 const Payment = lazy(() => import("@/page/Dashboard/Payment"));
 
@@ -55,7 +57,7 @@ const OAuthCallback = lazy(() => import("@/page/OAuthCallback"));
 export const router = createBrowserRouter([
   {
     path: "/",
-    errorElement: <NotFound />,
+    errorElement: <RouteErrorBoundary />,
     element: (
       <Suspense
         fallback={
@@ -77,7 +79,7 @@ export const router = createBrowserRouter([
 
   {
     path: "dashboard-panel",
-    errorElement: <NotFound />,
+    errorElement: <RouteErrorBoundary />,
     element: (
       <RoleProtectedRoute allowedRoles={["student"]}>
         <Suspense fallback={<DashboardSkeleton />}>
@@ -92,7 +94,7 @@ export const router = createBrowserRouter([
       { path: "interview-prep", element: <InterviewPerPage /> },
       { path: "mock/:id", element: <Mock /> },
       { path: "docs", element: <DocView /> },
-      { path: "document-qa", element: <DocumentQA /> },
+      { path: "document-qa", element: <Suspense fallback={<DocumentQASkeleton includeHeader />}><DocumentQA /></Suspense> },
       { path: "dashboard", element: <CareerDashboard /> },
       { path: "assignments", element: <Assignment /> },
       { path: "assignments/:assignmentId", element: <AssignmentViewById /> },
@@ -106,7 +108,7 @@ export const router = createBrowserRouter([
 
   {
     path: "t-dashboard",
-    errorElement: <NotFound />,
+    errorElement: <RouteErrorBoundary />,
     element: (
       <RoleProtectedRoute allowedRoles={["teacher"]}>
         <Suspense fallback={<DashboardSkeleton />}>
@@ -116,7 +118,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: "home", element: <THome /> },
-      { path: "document-qa", element: <DocumentQA /> },
+      { path: "document-qa", element: <Suspense fallback={<DocumentQASkeleton includeHeader />}><DocumentQA /></Suspense> },
       {
         path: "create-notes",
         element: (
@@ -178,7 +180,7 @@ export const router = createBrowserRouter([
 
   {
     path: "t-insights",
-    errorElement: <NotFound />,
+    errorElement: <RouteErrorBoundary />,
     element: (
       <RoleProtectedRoute allowedRoles={["teacher"]}>
         <Suspense fallback={<DashboardSkeleton />}>
@@ -192,7 +194,7 @@ export const router = createBrowserRouter([
 
   {
     path: "chat-panel",
-    errorElement: <NotFound />,
+    errorElement: <RouteErrorBoundary />,
     element: (
       <RoleProtectedRoute allowedRoles={["student", "teacher"]}>
         <Suspense fallback={<DashboardSkeleton />}>

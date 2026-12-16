@@ -86,8 +86,9 @@ export default function TAssignmentViewById() {
 
   let questions: any[] = [];
   try {
-    if (currentAssignment.questions?.length) {
-      questions = JSON.parse(currentAssignment.questions[0].question_text);
+    const firstQuestion = currentAssignment.questions?.[0];
+    if (firstQuestion?.question_text) {
+      questions = JSON.parse(firstQuestion.question_text);
     }
   } catch (e) {
     questions = [];

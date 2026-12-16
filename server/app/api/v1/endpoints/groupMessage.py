@@ -21,6 +21,8 @@ from app.schemas.groupMessage import (
 from app.dependencies.dependencies import get_current_user
 from app.utils.jwt_oauth import decode_oauth_access_token
 from typing import Optional, List
+import asyncio
+import inspect
 import json
 from datetime import datetime
 
@@ -269,7 +271,7 @@ async def websocket_endpoint(
             content = message_data.get("message")
 
             if content:
-                # Save to DB
+                # Save to DB and close session immediately before broadcasting
                 with SessionLocal() as db:
                     new_msg = GroupMessage(
                         group_id=group_id, sender_id=user_id, message=content
@@ -278,7 +280,6 @@ async def websocket_endpoint(
                     db.commit()
                     db.refresh(new_msg)
 
-                    # Fetch with sender for details
                     msg_with_sender = (
                         db.query(GroupMessage)
                         .options(joinedload(GroupMessage.sender))
@@ -295,6 +296,10 @@ async def websocket_endpoint(
                     await manager.broadcast(response_data, group_id)
 
     except WebSocketDisconnect:
-        manager.disconnect(websocket, group_id)
+        res = manager.disconnect(websocket, group_id)
+        if inspect.isawaitable(res):
+            await res
     except Exception:
-        manager.disconnect(websocket, group_id)
+        res = manager.disconnect(websocket, group_id)
+        if inspect.isawaitable(res):
+            await res

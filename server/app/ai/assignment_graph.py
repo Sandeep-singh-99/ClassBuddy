@@ -1,9 +1,11 @@
 from typing import TypedDict, Annotated
 from langgraph.graph import add_messages, StateGraph, END
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage
 from langchain_tavily import TavilySearch
 from dotenv import load_dotenv
+from app.ai.checkpointer import get_checkpointer
+from app.ai.llm_factory import build_resilient_chat_model
+from app.core.logger import logger
 import json
 import re
 
@@ -22,26 +24,29 @@ class State(TypedDict):
 # Initialize Tools
 # --------------------------
 search_tool = TavilySearch(max_results=2)
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0, timeout=45, max_retries=0, max_output_tokens=3000)
+llm = build_resilient_chat_model(temperature=0, timeout=45, max_retries=2, max_output_tokens=3000)
 
 
 # --------------------------
 # Search Node
 # --------------------------
-def tavily_search_node(state: State):
+async def tavily_search_node(state: State):
     topic = state["des"][-1].content
-    search_results = search_tool.invoke({"query": topic})
-
-    combined_results = (
-        "\n".join(
-            [
-                f"- {item['title']}: {item['content']}"
-                for item in search_results["results"]
-            ]
+    try:
+        search_results = await search_tool.ainvoke({"query": topic})
+        combined_results = (
+            "\n".join(
+                [
+                    f"- {item['title']}: {item['content']}"
+                    for item in search_results["results"]
+                ]
+            )
+            if search_results and "results" in search_results
+            else "No search results found."
         )
-        if search_results and "results" in search_results
-        else "No search results found."
-    )
+    except Exception as exc:
+        logger.warning(f"Tavily search failed in assignment_graph: {exc}")
+        combined_results = "No search results found."
 
     return {
         "des": state["des"],
@@ -53,7 +58,7 @@ def tavily_search_node(state: State):
 # --------------------------
 # Question Generation Node
 # --------------------------
-def generate_question_node(state: State):
+async def generate_question_node(state: State):
     des = state["des"][-1].content
     res = (
         state["research"][-1].content
@@ -78,14 +83,14 @@ Assignment Description: {des}
 Research Data: {res}
     """
 
-    response = llm.invoke(prompt)
-
-    # Try to extract JSON part safely
     try:
-        json_match = re.search(r"\[.*\]", response.content, re.DOTALL)
+        response = await llm.ainvoke(prompt)
+        content = response.content if isinstance(response.content, str) else str(response.content)
+        json_match = re.search(r"\[.*\]", content, re.DOTALL)
         json_data = json.loads(json_match.group()) if json_match else []
-    except Exception:
-        json_data = [{"id": 1, "type": "theory", "question": response.content}]
+    except Exception as exc:
+        logger.error(f"Question generation failed in assignment_graph: {exc}")
+        json_data = []
 
     return {
         "des": state["des"],
@@ -103,4 +108,4 @@ workflow.add_node("generate_question", generate_question_node)
 workflow.set_entry_point("tavily_search")
 workflow.add_edge("tavily_search", "generate_question")
 workflow.add_edge("generate_question", END)
-graph = workflow.compile()
+graph = workflow.compile(checkpointer=get_checkpointer())

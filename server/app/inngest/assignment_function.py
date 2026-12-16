@@ -31,7 +31,10 @@ async def generate_assignment_questions(ctx: inngest.Context):
 
     async def run_ai_generation():
         async with asyncio.timeout(120):
-            state = await graph.ainvoke({"des": [HumanMessage(content=ctx.event.data["description"])], "research": [], "question": []})
+            state = await graph.ainvoke(
+                {"des": [HumanMessage(content=ctx.event.data["description"])], "research": [], "question": []},
+                config={"configurable": {"thread_id": f"assignment:{assignment_id}"}},
+            )
         questions = TypeAdapter(list[EvaluationQuestion]).validate_json(state["question"][-1].content)
         if not questions or len(questions) > 50 or len({q.id for q in questions}) != len(questions):
             raise ValueError("Invalid generated question count or IDs")

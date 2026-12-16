@@ -25,7 +25,7 @@ router = APIRouter()
 
 @router.post("/", response_model=AssignmentBase)
 @limiter.limit("10/minute")
-async def create_assignment(
+def create_assignment(
     request: Request,
     title: str = Form(...),
     description: str = Form(...),
@@ -66,7 +66,7 @@ async def create_assignment(
 
 @router.get("/", response_model=List[AssignmentBase], dependencies=[Depends(check_active_subscription)])
 @limiter.limit("10/minute")
-async def get_assignments(
+def get_assignments(
     request: Request,
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
@@ -97,7 +97,7 @@ async def get_assignments(
 
 @router.get("/t-assignment", response_model=List[AssignmentBase])
 @limiter.limit("10/minute")
-async def get_teacher_assignments(
+def get_teacher_assignments(
     request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_teacher_group),
@@ -111,7 +111,7 @@ async def get_teacher_assignments(
     "/{assignment_id}", response_model=AssignmentResponse
 )
 @limiter.limit("10/minute")
-async def get_assignment(
+def get_assignment(
     request: Request,
     assignment_id: str,
     db: Session = Depends(get_db),
@@ -166,7 +166,7 @@ async def get_assignment(
 
 @router.delete("/{assignment_id}", response_model=AssignmentResponse)
 @limiter.limit("10/minute")
-async def delete_assignment(
+def delete_assignment(
     request: Request,
     assignment_id: str,
     db: Session = Depends(get_db),
@@ -189,7 +189,7 @@ async def delete_assignment(
 
 @router.get("/teacher/total-assignments")
 @limiter.limit("20/minute")
-async def get_total_teacher_assignments(
+def get_total_teacher_assignments(
     request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_teacher_group),

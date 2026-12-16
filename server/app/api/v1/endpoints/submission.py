@@ -13,7 +13,7 @@ router = APIRouter()
 
 
 @router.get("/stats")
-async def student_submissions_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def student_submissions_stats(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     if not current_user or current_user.role != userRole.STUDENT:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
     
@@ -56,19 +56,19 @@ def get_student_performance_stats(
         if current_user.role != userRole.STUDENT:
             raise HTTPException(status_code=403, detail="Only students can access this")
 
-        # Fetch all submissions by student
+        # Fetch all submissions by student with assignment eager-loaded
         submissions = (
             db.query(Submission)
+            .options(joinedload(Submission.assignment))
             .filter(Submission.student_id == current_user.id, Submission.status == "completed")
             .all()
         )
 
         grades_vs_assignments = []
         for sub in submissions:
-            assignment = db.query(Assignment).filter(Assignment.id == sub.assignment_id).first()
-            if assignment:
+            if sub.assignment:
                 grades_vs_assignments.append({
-                    "assignment_title": assignment.title,
+                    "assignment_title": sub.assignment.title,
                     "grade": sub.grade or 0
                 })
 
@@ -96,6 +96,8 @@ def get_student_performance_stats(
             "submission_count_per_month": submission_count_per_month
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     
@@ -118,6 +120,7 @@ def get_student_assignments(
     # Fetch all assignments belonging to student's groups
     assignments = (
         db.query(Assignment)
+        .options(joinedload(Assignment.group))
         .filter(Assignment.group_id.in_(group_ids))
         .order_by(Assignment.due_date.desc())
         .all()
@@ -152,7 +155,7 @@ def get_student_assignments(
 
 
 @router.get("/{assignment_id}/student")
-async def get_submissions(assignment_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def get_submissions(assignment_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     if current_user.role != userRole.STUDENT:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to view submissions")
     
@@ -165,8 +168,39 @@ async def get_submissions(assignment_id: str, db: Session = Depends(get_db), cur
 
 
 
+@router.get("/total")
+def total_submissions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user or current_user.role != userRole.TEACHER:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
+
+    assignments = (
+        db.query(Assignment)
+        .filter(Assignment.owner_id == current_user.id)
+        .all()
+    )
+
+    assignment_ids = [assignment.id for assignment in assignments]
+
+    if not assignment_ids:
+        total_submissions = 0
+    else:
+        total_submissions = (
+            db.query(Submission)
+            .filter(Submission.assignment_id.in_(assignment_ids), Submission.status == "completed")
+            .count()
+        )
+
+    return {
+        "teacher_id": current_user.id,
+        "total_submissions": total_submissions,
+    }
+
+
 @router.get("/{assignment_id}")
-async def assignment_stats(
+def assignment_stats(
     assignment_id: str,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -256,34 +290,6 @@ async def get_assignment_marks(
         "assignment_id": assignment_id,
         "group_id": group.id,
         "students": result,
-    }
-
-
-@router.get("/total")
-async def total_submissions(
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    if not current_user or current_user.role != userRole.TEACHER:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized")
-
-    assignments = (
-        db.query(Assignment)
-        .filter(Assignment.owner_id == current_user.id)
-        .all()
-    )
-
-    assignment_ids = [assignment.id for assignment in assignments]
-
-    total_submissions = (
-        db.query(Submission)
-        .filter(Submission.assignment_id.in_(assignment_ids), Submission.status == "completed")
-        .count()
-    )
-
-    return {
-        "teacher_id": current_user.id,
-        "total_submissions": total_submissions,
     }
 
 

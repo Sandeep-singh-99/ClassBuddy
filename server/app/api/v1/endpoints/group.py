@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Form
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from app.config.db import get_db
-from app.models.auth import User, userRole
+from app.models.auth import User, userRole, group_members
 from app.dependencies.dependencies import get_current_user
 from app.models.teacherInsight import TeacherInsight
 from app.schemas.teacherInsight import TeacherInsightCreate, TeacherInsightResponse, TeacherInsightBase, JoinGroupRequest
@@ -87,8 +87,16 @@ def check_if_user_joined_group(
             detail="Group not found."
         )
 
-    # Check if user is in the group's members
-    is_member = current_user in group.members
+    # Check if user is in the group's members without loading all members
+    is_member = (
+        db.query(group_members)
+        .filter(
+            group_members.c.group_id == group_id,
+            group_members.c.user_id == current_user.id,
+        )
+        .first()
+        is not None
+    )
 
     return {"group_id": group_id, "joined": is_member}
 
@@ -102,9 +110,13 @@ def view_students_in_teacher_groups(
 ):
 
 
-    #  Fetch only groups owned by this teacher
+    # Fetch only groups owned by this teacher with owner and members eager-loaded
     groups = (
         db.query(TeacherInsight)
+        .options(
+            joinedload(TeacherInsight.owner),
+            selectinload(TeacherInsight.members),
+        )
         .filter(TeacherInsight.user_id == current_user.id)
         .all()
     )

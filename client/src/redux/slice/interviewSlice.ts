@@ -26,9 +26,10 @@ export const InterviewPrepCreate = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching interview prep failed"
+          error.response?.data?.detail ?? error.message ?? "Creating interview prep failed"
         );
       }
+      return thunkApi.rejectWithValue("Creating interview prep failed");
     }
   }
 );
@@ -47,6 +48,7 @@ export const GetAllInterviewPrep = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Fetching interview prep failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching interview prep failed");
     }
   }
 );
@@ -61,6 +63,7 @@ export const GetInterviewQuestion = createAsyncThunk("interview/getInterviewQues
           error.response?.data?.detail ?? error.message ?? "Fetching interview question failed"
         );
       }
+    return thunkApi.rejectWithValue("Fetching interview question failed");
   }
 })
 
@@ -76,6 +79,7 @@ export const DeleteInterviewPrep = createAsyncThunk(
           error.response?.data?.detail ?? error.message ?? "Deleting interview prep failed"
         );
       }
+      return thunkApi.rejectWithValue("Deleting interview prep failed");
     }
   }
 );
@@ -84,6 +88,7 @@ interface InterviewPrepState {
   loading: boolean;
   error: string | null;
   data: any | null;
+  currentQuiz: any | null;
   review: QuizReview | null;
   reviewLoading: boolean;
   reviewError: string | null;
@@ -94,6 +99,7 @@ const initialState: InterviewPrepState = {
   loading: false,
   error: null,
   data: null,
+  currentQuiz: null,
   review: null,
   reviewLoading: false,
   reviewError: null,
@@ -169,13 +175,14 @@ const interviewSlice = createSlice({
         GetInterviewQuestion.fulfilled,
         (state, action: PayloadAction<any>) => {
           state.loading = false;
-          state.data = action.payload;
+          state.currentQuiz = action.payload;
         }
       )
       .addCase(
         GetInterviewQuestion.rejected,
         (state, action: PayloadAction<any>) => {
           state.loading = false;
+          state.currentQuiz = null;
           state.error = action.payload;
         }
       )

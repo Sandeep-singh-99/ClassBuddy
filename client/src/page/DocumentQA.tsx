@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { askDocumentQuestion, fetchQAClassrooms, fetchQADocuments, resetQA, retryDocumentIndex, selectQAClassroom } from "@/redux/slice/documentQASlice";
+import DocumentQASkeleton, { DocumentQAAnswerSkeleton, DocumentQASourceListSkeleton } from "@/components/skeletons/DocumentQASkeleton";
 
 export default function DocumentQA() {
   const dispatch = useAppDispatch();
@@ -28,7 +29,8 @@ export default function DocumentQA() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (!groupId && groups.length) dispatch(selectQAClassroom((groups.find(group => group.can_ask) ?? groups[0]).id));
+    const defaultGroup = groups.find(group => group.can_ask) ?? groups[0];
+    if (!groupId && defaultGroup) dispatch(selectQAClassroom(defaultGroup.id));
   }, [dispatch, groups, groupId]);
 
   useEffect(() => {
@@ -77,9 +79,7 @@ export default function DocumentQA() {
         <p>{groupsError}</p><Button variant="outline" onClick={() => dispatch(fetchQAClassrooms())}>Try again</Button>
       </div>}
 
-      {groupsLoading && !groups.length ? <div role="status" className="flex items-center gap-3 py-16 text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> Loading your classrooms…
-      </div> : !groups.length && !groupsError ? <Card className="items-center gap-4 px-6 py-14 text-center">
+      {groupsLoading && !groups.length ? <DocumentQASkeleton /> : !groups.length && !groupsError ? <Card className="items-center gap-4 px-6 py-14 text-center">
         <Library className="h-10 w-10 text-primary" aria-hidden="true" />
         <h2 className="text-xl font-semibold">Your classroom knowledge starts here</h2>
         <p className="max-w-md text-sm leading-6 text-muted-foreground">{isTeacher ? "Create your classroom, then upload a text-based PDF so you and your students can explore it together." : "Join a teacher’s classroom to explore their course documents and ask questions."}</p>
@@ -101,7 +101,7 @@ export default function DocumentQA() {
               </Button>
             </div>
             {documentsError && <p role="alert" className="text-sm text-destructive">{documentsError}</p>}
-            {documentsLoading && !documents.length && <p role="status" className="text-sm text-muted-foreground">Loading documents…</p>}
+            {documentsLoading && !documents.length && <DocumentQASourceListSkeleton count={3} />}
             {!documentsLoading && !documents.length && !documentsError && <p className="text-sm leading-6 text-muted-foreground">{classroom && !classroom.can_ask ? "Activate classroom access to view its sources." : isTeacher ? "No documents here yet. Upload your first course PDF to get started." : "Your teacher’s uploaded PDFs will appear here."}</p>}
             {documents.length > 0 && <Button variant="outline" className="min-h-11 justify-between lg:hidden" aria-expanded={showSources} aria-controls="qa-source-list" onClick={() => setShowSources(value => !value)}>
               {showSources ? "Hide" : "Show"} {documents.length} source documents <ChevronDown className={`h-4 w-4 ${showSources ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -153,7 +153,7 @@ export default function DocumentQA() {
 
           <div aria-live="polite" aria-atomic="false" aria-busy={asking}>
             {answerError && <div role="alert" className="rounded-xl border border-destructive/40 p-5 text-sm leading-6">{answerError} Your question is still above so you can try again.</div>}
-            {asking ? <Card className="gap-3 p-7"><div className="flex items-center gap-3 font-medium"><Search className="h-5 w-5 text-primary" aria-hidden="true" /> Reading relevant passages…</div><p className="text-sm leading-6 text-muted-foreground">Looking for an answer and the pages that support it. This may take a moment.</p></Card> : answer ? <Card className="gap-6 p-5 sm:p-7">
+            {asking ? <Card className="gap-4 p-7"><div className="flex items-center gap-3 font-medium"><Search className="h-5 w-5 text-primary" aria-hidden="true" /> Reading relevant passages…</div><p className="text-sm leading-6 text-muted-foreground">Looking for an answer and the pages that support it. This may take a moment.</p><DocumentQAAnswerSkeleton /></Card> : answer ? <Card className="gap-6 p-5 sm:p-7">
               <div className="space-y-2 border-b border-border pb-5"><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your question</p><h2 className="break-words text-lg font-semibold leading-7">{question}</h2></div>
               <section className="space-y-3" aria-label="Answer"><h3 className="flex items-center gap-2 font-semibold"><BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />{answer.found ? "From your course material" : "No supported answer found"}</h3><p className="whitespace-pre-wrap break-words text-sm leading-7 text-foreground">{answer.answer}</p></section>
               {answer.citations.length > 0 && <section className="space-y-3" aria-label="Supporting sources"><h3 className="text-sm font-semibold">Check the sources</h3><div className="grid gap-3 xl:grid-cols-2">{answer.citations.map((citation, index) => <Link key={`${citation.document_id}-${citation.page}-${index}`} to={`/docs/${encodeURIComponent(citation.document_id)}?page=${citation.page}`} target="_blank" rel="noopener noreferrer" className="group min-w-0 space-y-3 rounded-xl border border-border bg-muted/30 p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-ring">

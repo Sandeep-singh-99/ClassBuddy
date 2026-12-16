@@ -1,4 +1,5 @@
 from langgraph.graph import StateGraph, END
+from app.ai.checkpointer import get_checkpointer
 from app.ai.interview_agent.state import InterviewState
 from app.ai.interview_agent.planner import planner_node
 from app.ai.interview_agent.research import research_node
@@ -50,5 +51,5 @@ workflow.add_edge("improver", "evaluator")
 workflow.add_edge("finalizer", END)
 
 # 7. Compile Compiled Graph
-interview_graph = workflow.compile()
+interview_graph = workflow.compile(checkpointer=get_checkpointer())
 graph = interview_graph  # Alias for backward compatibility

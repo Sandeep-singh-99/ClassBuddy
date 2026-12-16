@@ -18,6 +18,7 @@ from app.utils.jwt_oauth import create_oauth_access_token
 from app.utils.utils import verify_password
 
 from app.config.config import (
+    IS_DEV,
     OAUTH_WEB_CLIENT_ID,
     OAUTH_WEB_REDIRECT_URI,
     OAUTH_ANDROID_CLIENT_ID,
@@ -46,14 +47,16 @@ class OAuthService:
         # Web Client
         # =========================================================
 
+        dev_redirect_uris = (
+            [
+                "http://localhost:5173/oauth/callback",
+                "http://127.0.0.1:5173/oauth/callback",
+            ]
+            if IS_DEV
+            else []
+        )
         web_redirect_uris = list(
-            dict.fromkeys(
-                [
-                    OAUTH_WEB_REDIRECT_URI,
-                    "http://localhost:5173/oauth/callback",
-                    "http://127.0.0.1:5173/oauth/callback",
-                ]
-            )
+            dict.fromkeys([OAUTH_WEB_REDIRECT_URI, *dev_redirect_uris])
         )
 
         web_client = (
@@ -193,9 +196,6 @@ class OAuthService:
         Validate OAuth client ID, active status, response type,
         redirect URI, and requested scopes.
         """
-
-        # Make sure default clients exist/sync with environment
-        OAuthService.get_or_create_default_clients(db)
 
         client = (
             db.query(OAuthClient)

@@ -21,6 +21,7 @@ import json
 from app.dependencies.redis_client import get_redis_client
 from pydantic import TypeAdapter, ValidationError
 from app.core.rate_limiter import limiter
+from app.core.logger import logger
 
 
 # ---- FastAPI Router ----
@@ -32,6 +33,7 @@ router = APIRouter()
 async def create_interview_prep(
     request: Request,
     interview_prep: InterviewPreparationCreate,
+    redis_client=Depends(get_redis_client),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -55,6 +57,11 @@ async def create_interview_prep(
     db.commit()
     bind = db.get_bind()
     db.close()
+
+    try:
+        redis_client.delete(f"interview_preps:{current_user.id}")
+    except Exception as exc:
+        logger.warning(f"Redis delete warning in create_interview_prep: {exc}")
 
     # Trigger Inngest Event
     try:
@@ -177,7 +184,10 @@ async def submit_quiz(
 
     # Invalidate cache
     cache_key = f"interview_preps:{current_user.id}"
-    redis_client.delete(cache_key)
+    try:
+        redis_client.delete(cache_key)
+    except Exception as exc:
+        logger.warning(f"Redis delete warning in submit_quiz: {exc}")
 
     query.score = round(correct_answers / len(query.questions) * 100)
     query.user_answers = submission.user_answers
@@ -217,15 +227,21 @@ def get_interview_preps(
     cache_key = f"interview_preps:{current_user.id}"
 
     # Try fetching from Redis
-    cached_data = redis_client.get(cache_key)
-    if cached_data:
-        try:
-            data = json.loads(cached_data)
-            if isinstance(data, list) and all(isinstance(item, dict) for item in data):
-                return [InterviewResponse(**d) for d in data]
-        except Exception:
-            # If corrupted cache or schema mismatch, delete it
-            redis_client.delete(cache_key)
+    try:
+        cached_data = redis_client.get(cache_key)
+        if cached_data:
+            try:
+                data = json.loads(cached_data)
+                if isinstance(data, list) and all(isinstance(item, dict) for item in data):
+                    return [InterviewResponse(**d) for d in data]
+            except Exception:
+                # If corrupted cache or schema mismatch, delete it
+                try:
+                    redis_client.delete(cache_key)
+                except Exception:
+                    pass
+    except Exception as exc:
+        logger.warning(f"Redis get warning in get_interview_preps: {exc}")
 
     # Fetch from DB
     interview_preps = (
@@ -234,14 +250,17 @@ def get_interview_preps(
 
     # Encode and cache result for 2 minutes
     encoded_data = [InterviewResponse.model_validate(prep).model_dump(mode="json") for prep in interview_preps]
-    redis_client.set(cache_key, json.dumps(encoded_data))
+    try:
+        redis_client.set(cache_key, json.dumps(encoded_data), ex=120)
+    except Exception as exc:
+        logger.warning(f"Redis set warning in get_interview_preps: {exc}")
 
     return encoded_data
 
 
 @router.delete("/{id}")
 @limiter.limit("10/minute")
-async def delete_interview_prep(
+def delete_interview_prep(
     id: str,
     request: Request,
     redis_client=Depends(get_redis_client),
@@ -271,7 +290,10 @@ async def delete_interview_prep(
 
     # Invalidate cache
     cache_key = f"interview_preps:{current_user.id}"
-    redis_client.delete(cache_key)
+    try:
+        redis_client.delete(cache_key)
+    except Exception as exc:
+        logger.warning(f"Redis delete warning in delete_interview_prep: {exc}")
 
     return {"message": "Quiz deleted successfully", "id": id}
 

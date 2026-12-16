@@ -5,12 +5,16 @@ import os
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_URL = os.getenv("DATABASE_POOL_URL") or os.getenv("DATABASE_URL")
 
 # Create sync engine
 engine_kwargs = {"echo": False, "future": True, "pool_pre_ping": True}
 if DATABASE_URL and not DATABASE_URL.startswith("sqlite"):
-    engine_kwargs.update({"pool_recycle": 1800, "pool_size": 5, "max_overflow": 10})
+    engine_kwargs.update({
+        "pool_recycle": 1800,
+        "pool_size": int(os.getenv("DB_POOL_SIZE", "5")),
+        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "10")),
+    })
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 
 # Create session

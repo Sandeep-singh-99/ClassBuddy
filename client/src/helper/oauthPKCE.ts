@@ -16,7 +16,7 @@ export async function generateCodeChallenge(verifier: string): Promise<string> {
   const bytes = new Uint8Array(digest);
   let str = "";
   for (let i = 0; i < bytes.length; i++) {
-    str += String.fromCharCode(bytes[i]);
+    str += String.fromCharCode(bytes[i] ?? 0);
   }
   return btoa(str)
     .replace(/\+/g, "-")

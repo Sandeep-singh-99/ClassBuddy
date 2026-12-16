@@ -30,7 +30,7 @@ export default function THome() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const { teachers, hasGroup } = useAppSelector((state) => state.teachers);
+  const { joinedGroups: teachers, hasGroup } = useAppSelector((state) => state.teachers);
   const { count } = useAppSelector((state) => state.notes);
   const { totalAssignments } = useAppSelector((state) => state.assignments);
 
