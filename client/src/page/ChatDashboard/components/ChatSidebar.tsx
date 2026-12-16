@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -15,10 +15,21 @@ export function ChatSidebar() {
   const { groups, activeGroup, loading } = useAppSelector(
     (state) => state.chat
   );
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     dispatch(fetchGroups());
   }, [dispatch]);
+
+  const filteredGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return groups;
+    return groups.filter(
+      (g) =>
+        g.group_name.toLowerCase().includes(q) ||
+        (g.owner?.full_name || "").toLowerCase().includes(q)
+    );
+  }, [groups, searchQuery]);
 
   const handleSelectGroup = (group: Group) => {
     dispatch(setActiveGroup(group));
@@ -36,7 +47,10 @@ export function ChatSidebar() {
         <div className="relative">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search messages..."
+            placeholder="Search groups..."
+            aria-label="Search chat groups"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 bg-muted/50 border-transparent focus:bg-background focus:border-input transition-all duration-200"
           />
         </div>
@@ -47,8 +61,12 @@ export function ChatSidebar() {
             <div className="flex items-center justify-center p-4 text-muted-foreground">
               Loading groups...
             </div>
+          ) : filteredGroups.length === 0 ? (
+            <div className="flex items-center justify-center p-4 text-sm text-muted-foreground">
+              No matching groups found.
+            </div>
           ) : (
-            groups.map((group) => (
+            filteredGroups.map((group) => (
               <button
                 key={group.id}
                 onClick={() => handleSelectGroup(group)}

@@ -1,19 +1,15 @@
-import os
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_groq import ChatGroq
 from app.ai.interview_agent.state import InterviewState
+from app.ai.llm_factory import build_resilient_chat_model
 
 load_dotenv()
 
 
 def get_fallback_llm():
-    if os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY"):
-        return ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3, timeout=45, max_retries=0, max_output_tokens=3000)
-    if os.getenv("GROQ_API_KEY"):
-        return ChatGroq(model="groq/compound", temperature=0.3, timeout=45, max_retries=0, max_tokens=3000)
-    raise ValueError("Configure a Gemini or Groq API key for quiz generation")
+    return build_resilient_chat_model(
+        temperature=0.3, timeout=45, max_retries=2, max_output_tokens=3000
+    )
 
 
 async def generator_node(state: InterviewState) -> dict:

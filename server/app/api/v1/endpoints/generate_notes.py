@@ -46,9 +46,11 @@ async def generate_notes(
         final_notes = ""
         try:
             async with asyncio.timeout(120):
-                async for event in graph.astream_events({
-                    "topic": title, "iteration": 0, "max_iterations": 2,
-                }, version="v2"):
+                async for event in graph.astream_events(
+                    {"topic": title, "iteration": 0, "max_iterations": 2},
+                    config={"configurable": {"thread_id": f"notes:{note_id}"}},
+                    version="v2",
+                ):
                     kind = event["event"]
                     if kind == "on_chain_start" and event.get("name") == "improve_notes":
                         content = ""

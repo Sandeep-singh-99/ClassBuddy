@@ -143,7 +143,7 @@ def authorize_login(
 
 @router.post("/token", response_model=TokenResponse)
 @limiter.limit("20/minute")
-async def token(
+def token(
     request: Request,
     response: Response,
     grant_type: str = Form(...),

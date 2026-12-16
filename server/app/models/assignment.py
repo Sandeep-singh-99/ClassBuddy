@@ -3,7 +3,11 @@ from sqlalchemy.orm import relationship
 from ..config.db import Base
 import uuid
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _utc_now():
+    return datetime.now(timezone.utc)
 
 
 class Assignment(Base):
@@ -13,17 +17,17 @@ class Assignment(Base):
     title = Column(String, nullable=False)
     description = Column(String, nullable=False)
     due_date = Column(DateTime, nullable=False)
-    owner_id = Column(String, ForeignKey("users.id"), nullable=False)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     is_generating = Column(Boolean, default=False)
 
     owner = relationship("User", back_populates="assignments")
     questions = relationship("AssignmentQuestion", back_populates="assignment", cascade="all, delete-orphan")
     submissions = relationship("Submission", back_populates="assignment", cascade="all, delete-orphan")
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=_utc_now)
+    updated_at = Column(DateTime(timezone=True), default=_utc_now, onupdate=_utc_now)
 
-    group_id = Column(String, ForeignKey("teacher_insights.id"), nullable=False)
+    group_id = Column(String, ForeignKey("teacher_insights.id"), nullable=False, index=True)
     group = relationship("TeacherInsight", back_populates="assignments")
 
 
@@ -38,18 +42,18 @@ class AssignmentQuestion(Base):
 
     assignment = relationship("Assignment", back_populates="questions")
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=_utc_now)
+    updated_at = Column(DateTime(timezone=True), default=_utc_now, onupdate=_utc_now)
 
 class Submission(Base):
     __tablename__ = "submissions"
     __table_args__ = (UniqueConstraint("student_id", "assignment_id", name="uq_submissions_student_assignment"),)
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    assignment_id = Column(String, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False)
-    student_id = Column(String, ForeignKey("users.id"), nullable=False)
+    assignment_id = Column(String, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     answers = Column(JSON, nullable=False, default=dict)
-    submitted_at = Column(DateTime, default=datetime.utcnow)
+    submitted_at = Column(DateTime(timezone=True), default=_utc_now)
     grade = Column(Integer)
     feedback = Column(String)
     status = Column(String, nullable=False, default="completed", server_default="completed")

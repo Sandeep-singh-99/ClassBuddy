@@ -28,7 +28,7 @@ import QuizResult from "@/components/Quiz/QuizResult";
 export default function Mock() {
   const dispatch = useAppDispatch();
   const { id } = useParams();
-  const { data, review, reviewLoading, reviewError } = useAppSelector((state) => state.interview);
+  const { currentQuiz: data, review, reviewLoading, reviewError } = useAppSelector((state) => state.interview);
 
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answers, setAnswers] = useState<{ [key: number]: string }>({});
@@ -205,13 +205,13 @@ export default function Mock() {
             {/* Question Stem */}
             <div className="space-y-2">
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground leading-relaxed">
-                {currentQuestion.question}
+                {currentQuestion?.question}
               </h2>
             </div>
 
             {/* Options List */}
             <div className="grid grid-cols-1 gap-3 pt-2">
-              {currentQuestion.options.map((option: string, i: number) => {
+              {(currentQuestion?.options ?? []).map((option: string, i: number) => {
                 const isSelected = answers[currentQuestionIndex] === option;
                 const label = optionLabels[i % optionLabels.length];
 

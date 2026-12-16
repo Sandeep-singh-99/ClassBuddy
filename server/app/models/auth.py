@@ -3,7 +3,11 @@ from sqlalchemy.orm import relationship
 from ..config.db import Base
 import uuid
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
+
+
+def _utc_now():
+    return datetime.now(timezone.utc)
 
 class userRole(str, enum.Enum):
     STUDENT = "student"
@@ -12,8 +16,8 @@ class userRole(str, enum.Enum):
 group_members = Table(
     "group_members",
     Base.metadata,
-    Column("group_id", String, ForeignKey("teacher_insights.id"), primary_key=True),
-    Column("user_id", String, ForeignKey("users.id"), primary_key=True),
+    Column("group_id", String, ForeignKey("teacher_insights.id", ondelete="CASCADE"), primary_key=True),
+    Column("user_id", String, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
 )
 
 class User(Base):
@@ -26,8 +30,8 @@ class User(Base):
     image_url_id = Column(String, nullable=True)
     role = Column(Enum(userRole), default=userRole.STUDENT, nullable=False)
     hashed_password = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=_utc_now)
+    updated_at = Column(DateTime(timezone=True), default=_utc_now, onupdate=_utc_now)
 
     teacher_sub = relationship("TeacherInsight", back_populates="owner")
     groups = relationship("TeacherInsight", secondary=group_members, back_populates="members")

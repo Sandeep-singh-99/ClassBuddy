@@ -102,9 +102,17 @@ export default function AssignmentViewById() {
     );
   }
 
-  const questions = currentAssignment.questions?.length
-    ? JSON.parse(currentAssignment.questions[0].question_text)
-    : [];
+  let questions: Array<{ id?: number | string; type?: string; question?: string } | string> = [];
+  if (currentAssignment.questions?.length) {
+    try {
+      const parsed = JSON.parse(currentAssignment.questions[0]?.question_text || "[]");
+      if (Array.isArray(parsed)) {
+        questions = parsed;
+      }
+    } catch {
+      questions = [];
+    }
+  }
 
   const dueDate = new Date(currentAssignment.due_date);
   const now = new Date();

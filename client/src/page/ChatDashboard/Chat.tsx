@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Send, MessageSquare, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -22,12 +23,13 @@ export default function Chat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const dispatch = useAppDispatch();
-  const { messages, activeGroup, groups, messageLoading, loading } = useAppSelector(
+  const { messages, activeGroup, groups, messageLoading, sendLoading, loading } = useAppSelector(
     (state) => state.chat
   );
   const { user } = useAppSelector((state) => state.auth);
 
   const [inputValue, setInputValue] = useState("");
+  const [wsStatus, setWsStatus] = useState<"connecting" | "connected" | "disconnected">("disconnected");
 
   // Current logged in user ID for message alignment
   const currentUserId = user?.id || user?.sub;
@@ -48,48 +50,82 @@ export default function Chat() {
     }
   }, [groupId, groups, dispatch]);
 
-  // WebSocket Connection
+  // WebSocket Connection with exponential-backoff reconnection & heartbeat
   useEffect(() => {
     if (!groupId) return;
 
     const rawBaseUrl =
-      import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+      import.meta.env.VITE_API_BASE_URL || `${window.location.origin}/api/v1`;
     const cleanBaseUrl = rawBaseUrl.replace(/\/+$/, "").replace(/\/api\/v1$/, "");
-    const wsUrl = cleanBaseUrl.replace(/^http/, "ws").replace(/^https/, "wss");
+    const resolvedBase = cleanBaseUrl.startsWith("/")
+      ? `${window.location.origin}${cleanBaseUrl}`
+      : cleanBaseUrl;
+    const wsUrl = resolvedBase.replace(/^https:\/\//, "wss://").replace(/^http:\/\//, "ws://");
+    const socketUrl = `${wsUrl}/api/v1/group-messages/ws/${groupId}`;
 
-    const cookieMatch = document.cookie.match(/(?:^|;\s*)access_token=([^;]+)/);
-    const token =
-      cookieMatch?.[1] ||
-      sessionStorage.getItem("access_token") ||
-      localStorage.getItem("access_token") ||
-      "";
+    let ws: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+    let attempt = 0;
+    let disposed = false;
 
-    const socketUrl = `${wsUrl}/api/v1/group-messages/ws/${groupId}${
-      token ? `?token=${encodeURIComponent(token)}` : ""
-    }`;
-
-    const ws = new WebSocket(socketUrl);
-
-    ws.onopen = () => {
-      console.log("Connected to Chat WS");
-    };
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        // Dispatch addMessage action
-        dispatch(addMessage(data));
-      } catch (error) {
-        console.error("Failed to parse WS message", error);
+    const clearTimers = () => {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
       }
     };
 
-    ws.onclose = () => {
-      console.log("Chat WS disconnected");
+    const connect = () => {
+      if (disposed) return;
+      setWsStatus("connecting");
+      ws = new WebSocket(socketUrl);
+
+      ws.onopen = () => {
+        attempt = 0;
+        setWsStatus("connected");
+        heartbeatTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "ping" }));
+          }
+        }, 30000);
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data?.type === "pong") return;
+          dispatch(addMessage(data));
+        } catch (error) {
+          console.error("Failed to parse WS message", error);
+        }
+      };
+
+      ws.onerror = () => {
+        setWsStatus("disconnected");
+      };
+
+      ws.onclose = () => {
+        clearTimers();
+        setWsStatus("disconnected");
+        if (!disposed) {
+          const delay = Math.min(1000 * Math.pow(2, attempt), 30000);
+          attempt += 1;
+          reconnectTimer = setTimeout(connect, delay);
+        }
+      };
     };
 
+    connect();
+
     return () => {
-      ws.close();
+      disposed = true;
+      clearTimers();
+      ws?.close();
     };
   }, [groupId, dispatch]);
 
@@ -115,11 +151,16 @@ export default function Chat() {
     return () => clearTimeout(timeoutId);
   }, [messages, activeGroup]); // Also trigger on activeGroup change
 
-  const handleSendMessage = () => {
-    if (!inputValue.trim() || !groupId) return;
+  const handleSendMessage = async () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed || !groupId || sendLoading) return;
 
-    dispatch(sendMessage({ groupId, message: inputValue }));
-    setInputValue("");
+    try {
+      await dispatch(sendMessage({ groupId, message: trimmed })).unwrap();
+      setInputValue("");
+    } catch (err) {
+      toast.error(typeof err === "string" ? err : "Failed to send message. Please try again.");
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -202,13 +243,25 @@ export default function Chat() {
             </AvatarFallback>
           </Avatar>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 flex-1">
           <span className="font-semibold tracking-tight">
             {activeGroup.group_name}
           </span>
           <span className="text-xs text-muted-foreground capitalize font-medium">
             {activeGroup.group_des || "Class Group"}
           </span>
+        </div>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              wsStatus === "connected"
+                ? "bg-emerald-500"
+                : wsStatus === "connecting"
+                  ? "bg-amber-500 animate-pulse"
+                  : "bg-destructive"
+            }`}
+          />
+          <span className="hidden sm:inline capitalize">{wsStatus}</span>
         </div>
       </div>
 
@@ -263,11 +316,12 @@ export default function Chat() {
           />
           <Button
             size="icon"
+            aria-label="Send message"
             className="h-10 w-10 rounded-full bg-primary hover:bg-primary/90 shadow-md transition-all hover:scale-105 active:scale-95 mb-0.5"
             onClick={handleSendMessage}
-            disabled={!inputValue.trim()}
+            disabled={!inputValue.trim() || sendLoading}
           >
-            <Send className="h-4 w-4" />
+            {sendLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
         </div>
       </div>

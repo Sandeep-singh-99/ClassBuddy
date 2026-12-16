@@ -25,7 +25,7 @@ import subscriptionSlice from "./slice/subscriptionSlice";
 import documentQASlice from "./slice/documentQASlice";
 
 // Combine reducers
-const rootReducer = combineReducers({
+const appReducer = combineReducers({
   auth: authSlice,
   teachers: teacherSlice,
   assignments: assignmentSlice,
@@ -38,6 +38,16 @@ const rootReducer = combineReducers({
   subscription: subscriptionSlice,
   documentQA: documentQASlice,
 });
+
+const rootReducer: typeof appReducer = (state, action) => {
+  if (
+    action.type === "auth/logout/fulfilled" ||
+    action.type === "auth/sessionExpired"
+  ) {
+    return appReducer(undefined, action);
+  }
+  return appReducer(state, action);
+};
 
 // Persist config — persist only auth data
 const persistConfig = {

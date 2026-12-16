@@ -1,12 +1,12 @@
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage
 from dotenv import load_dotenv
+from app.ai.llm_factory import build_resilient_chat_model
 from app.ai.notes_agent.state import NotesState
 
 load_dotenv()
 
 # We configure the LLM and pass tags=["notes_generator"] during invocation to enable clean SSE token streaming.
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.7, timeout=45, max_retries=0, max_output_tokens=4000)
+llm = build_resilient_chat_model(temperature=0.7, timeout=45, max_retries=2, max_output_tokens=4000)
 
 
 async def generate_notes_node(state: NotesState) -> dict:

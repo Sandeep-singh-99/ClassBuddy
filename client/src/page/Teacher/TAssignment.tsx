@@ -33,7 +33,7 @@ type SortOption = "newest" | "oldest" | "title";
 
 export default function TAssignment() {
   const dispatch = useAppDispatch();
-  const { assignments, loading, error } = useAppSelector(
+  const { teacherAssignments: assignments, loading, error } = useAppSelector(
     (state) => state.assignments
   );
 

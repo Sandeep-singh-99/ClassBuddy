@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status, Form, HTTPException, Request
 import asyncio
 from app.core.rate_limiter import limiter, ai_rate_limit_key
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import text
 from typing import List, Optional
 from app.schemas import studentInsight as student_insight_schema
 from app.dependencies import dependencies
@@ -12,7 +13,7 @@ from langchain_core.messages import HumanMessage
 from app.ai.industry_graph import industry_graph
 from app.dependencies import redis_client
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 
 load_dotenv()
 
@@ -37,13 +38,17 @@ async def generate_industry_insight(
     if len(clean_industry) > 200:
         raise HTTPException(400, "Industry field cannot exceed 200 characters.")
     user_id = current_user.id
+    bind = db_session.get_bind()
     db_session.close()
 
     # 1. Run AI industry graph directly to generate real response synchronously
     try:
         state = {"industry": [HumanMessage(content=clean_industry)]}
         async with asyncio.timeout(120):
-            result = await industry_graph.ainvoke(state)
+            result = await industry_graph.ainvoke(
+                state,
+                config={"configurable": {"thread_id": f"industry:{user_id}:{clean_industry}"}},
+            )
         content = result["getIndustry"][-1].content
         insight_data = student_insight_schema.StudentInsightBase.model_validate_json(content).model_dump()
     except Exception as e:
@@ -52,43 +57,48 @@ async def generate_industry_insight(
             detail="Industry insights are unavailable. Please retry shortly.",
         )
 
-    # 2. Check if insight record already exists for this user and industry
-    existing_insight = (
-        db_session.query(StudentInsight)
-        .filter(
-            StudentInsight.user_id == user_id,
-            StudentInsight.industry == clean_industry,
-        )
-        .first()
-    )
+    # 2. Persist using a fresh DB session on the same bind (previous session was closed before AI call)
+    def _save_insight():
+        with Session(bind=bind) as post_db:
+            existing_insight = (
+                post_db.query(StudentInsight)
+                .filter(
+                    StudentInsight.user_id == user_id,
+                    StudentInsight.industry == clean_industry,
+                )
+                .first()
+            )
 
-    if existing_insight:
-        # Update existing
-        for key, value in insight_data.items():
-            setattr(existing_insight, key, value)
-        existing_insight.updated_at = datetime.utcnow()
-        db_session.commit()
-        db_session.refresh(existing_insight)
-        target_insight = existing_insight
-    else:
-        # Create new
-        target_insight = StudentInsight(
-            user_id=user_id,
-            industry=clean_industry,
-            **insight_data,
-        )
-        db_session.add(target_insight)
-        db_session.commit()
-        db_session.refresh(target_insight)
+            if existing_insight:
+                for key, value in insight_data.items():
+                    setattr(existing_insight, key, value)
+                existing_insight.updated_at = datetime.now(timezone.utc)
+                post_db.commit()
+                post_db.refresh(existing_insight)
+                target_insight = existing_insight
+            else:
+                target_insight = StudentInsight(
+                    user_id=user_id,
+                    industry=clean_industry,
+                    **insight_data,
+                )
+                post_db.add(target_insight)
+                post_db.commit()
+                post_db.refresh(target_insight)
 
-    # Clear Redis cache
-    cache_key = f"student_insights:{user_id}"
-    try:
-        redis.delete(cache_key)
-    except Exception as e:
-        print(f"Redis delete warning: {e}")
+            _ = target_insight.owner
+            post_db.expunge(target_insight)
 
-    return target_insight
+        cache_key = f"student_insights:{user_id}"
+        try:
+            redis.delete(cache_key)
+        except Exception as e:
+            print(f"Redis delete warning: {e}")
+        return target_insight
+
+    if bind.dialect.name == "sqlite":
+        return _save_insight()
+    return await asyncio.to_thread(_save_insight)
 
 
 @router.get(

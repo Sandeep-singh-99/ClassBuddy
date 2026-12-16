@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timedelta, timezone
@@ -159,6 +159,10 @@ def get_all_plans(
 
     groups = (
         db.query(TeacherInsight)
+        .options(
+            joinedload(TeacherInsight.owner),
+            selectinload(TeacherInsight.plans),
+        )
         .filter(TeacherInsight.members.any(id=current_user.id))
         .all()
     )
@@ -166,27 +170,29 @@ def get_all_plans(
     if not groups:
         return []
 
+    group_ids = [g.id for g in groups]
+    subs = (
+        db.query(StudentSubscription)
+        .filter(
+            StudentSubscription.group_id.in_(group_ids),
+            StudentSubscription.user_id == current_user.id,
+        )
+        .order_by(StudentSubscription.created_at.desc())
+        .all()
+    )
+    latest_sub_by_group = {}
+    for sub in subs:
+        if sub.group_id not in latest_sub_by_group:
+            latest_sub_by_group[sub.group_id] = sub
+
     result = []
     for group in groups:
-        teacher = db.query(User).filter(User.id == group.user_id).first()
+        teacher = group.owner
         if not teacher:
             continue
 
-        plans = (
-            db.query(SubscriptionPlan)
-            .filter(SubscriptionPlan.group_id == group.id)
-            .all()
-        )
-
-        subscription = (
-            db.query(StudentSubscription)
-            .filter(
-                StudentSubscription.group_id == group.id,
-                StudentSubscription.user_id == current_user.id,
-            )
-            .order_by(StudentSubscription.created_at.desc())
-            .first()
-        )
+        plans = group.plans
+        subscription = latest_sub_by_group.get(group.id)
 
         result.append(
             {
@@ -275,6 +281,12 @@ def verify_payment(
 ):
     if user.role != userRole.STUDENT:
         raise HTTPException(403, "Only students can verify payments")
+
+    if not RAZORPAY_KEY_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Payment verification is not configured.",
+        )
 
     body = f"{data.razorpay_order_id}|{data.razorpay_payment_id}"
 

@@ -3,7 +3,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "super-secret-default-key-change-in-prod")
+ENV = os.getenv("ENV", os.getenv("ENVIRONMENT", "development")).lower()
+IS_DEV = ENV in ("dev", "development", "local", "test")
+
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+if not JWT_SECRET_KEY:
+    if IS_DEV:
+        JWT_SECRET_KEY = "super-secret-default-key-change-in-prod"
+    else:
+        raise RuntimeError(
+            "JWT_SECRET_KEY environment variable must be set in non-development environments."
+        )
 
 ACCESS_TOKEN_EXPIRE_DAYS = int(os.getenv("ACCESS_TOKEN_EXPIRE_DAYS", "15"))
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))

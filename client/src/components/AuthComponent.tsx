@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "./ui/button";
 import {
   Dialog,
@@ -62,12 +62,26 @@ export default function AuthComponent({ trigger, defaultTab = "login" }: AuthCom
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+    };
+  }, []);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files[0]) {
       const file = files[0];
       try {
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current);
+        }
         const imageUrl = URL.createObjectURL(file);
+        objectUrlRef.current = imageUrl;
         setFormData((prevData) => ({
           ...prevData,
           imageUrl,

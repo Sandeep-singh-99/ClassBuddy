@@ -98,8 +98,8 @@ export default function PerformanceChart() {
 
     let trend = 0;
     if (scores.length >= 2) {
-      const recent = scores[scores.length - 1];
-      const previous = scores[scores.length - 2];
+      const recent = scores[scores.length - 1] ?? 0;
+      const previous = scores[scores.length - 2] ?? 0;
       trend = recent - previous;
     }
 
@@ -301,7 +301,7 @@ export default function PerformanceChart() {
                       <ChartTooltipContent
                         className="bg-card text-card-foreground border-border shadow-xl rounded-xl p-3"
                         labelFormatter={(_, payload) => {
-                          if (payload && payload.length > 0) {
+                          if (payload && payload.length > 0 && payload[0]) {
                             const dataItem = payload[0].payload;
                             return (
                               <div className="space-y-1">
@@ -350,7 +350,7 @@ export default function PerformanceChart() {
                       <ChartTooltipContent
                         className="bg-card text-card-foreground border-border shadow-xl rounded-xl p-3"
                         labelFormatter={(_, payload) => {
-                          if (payload && payload.length > 0) {
+                          if (payload && payload.length > 0 && payload[0]) {
                             const dataItem = payload[0].payload;
                             return (
                               <div className="space-y-1">
@@ -396,7 +396,7 @@ export default function PerformanceChart() {
                       <ChartTooltipContent
                         className="bg-card text-card-foreground border-border shadow-xl rounded-xl p-3"
                         labelFormatter={(_, payload) => {
-                          if (payload && payload.length > 0) {
+                          if (payload && payload.length > 0 && payload[0]) {
                             const dataItem = payload[0].payload;
                             return (
                               <div className="space-y-1">

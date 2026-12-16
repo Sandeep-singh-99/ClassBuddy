@@ -1,4 +1,5 @@
 from langgraph.graph import StateGraph, END
+from app.ai.checkpointer import get_checkpointer
 from app.ai.industry_agent.state import IndustryState
 from app.ai.industry_agent.planner import planner_node
 from app.ai.industry_agent.research import research_node
@@ -53,4 +54,4 @@ workflow.add_edge("improver", "evaluator")
 workflow.add_edge("finalizer", END)
 
 # 7. Compile Graph
-industry_graph = workflow.compile()
+industry_graph = workflow.compile(checkpointer=get_checkpointer())

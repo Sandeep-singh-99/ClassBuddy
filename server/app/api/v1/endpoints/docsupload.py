@@ -18,6 +18,19 @@ from app.dependencies.require_active_subscription import check_active_subscripti
 from app.dependencies.require_teacher_group import require_teacher_group
 from app.models.document_index import DocumentIndex
 from app.services.document_qa import MAX_PDF_BYTES, queue_index
+from app.core.logger import logger
+
+ALLOWED_DOC_MIME_TYPES = {
+    "application/pdf",
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "text/plain",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+MAX_UPLOAD_BYTES = MAX_PDF_BYTES
 
 router = APIRouter()
 
@@ -26,12 +39,17 @@ router = APIRouter()
 def upload_doc(request: Request, filename: str = Form(...), file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(require_teacher_group)):
     teacher_group = db.query(TeacherInsight).filter(TeacherInsight.user_id == current_user.id).first()
 
+    if file.content_type and file.content_type not in ALLOWED_DOC_MIME_TYPES:
+        raise HTTPException(400, f"Unsupported file type: {file.content_type}")
+
+    raw_bytes = file.file.read(MAX_UPLOAD_BYTES + 1)
+    file.file.seek(0)
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Uploaded file must be 10 MB or smaller")
+
     pdf_source = None
     if (file.filename or "").lower().endswith(".pdf") or file.content_type == "application/pdf":
-        pdf_source = file.file.read(MAX_PDF_BYTES + 1)
-        file.file.seek(0)
-        if len(pdf_source) > MAX_PDF_BYTES:
-            raise HTTPException(413, "PDFs for document Q&A must be 10 MB or smaller")
+        pdf_source = raw_bytes
         if not pdf_source.startswith(b"%PDF-"):
             raise HTTPException(400, "This file is not a valid PDF")
 
@@ -50,7 +68,16 @@ def upload_doc(request: Request, filename: str = Form(...), file: UploadFile = F
     db.add(new_doc)
     if pdf_source is not None:
         new_doc.qa_index = DocumentIndex(source_pdf=pdf_source, status="pending", page_count=0)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if file_url_id:
+            try:
+                delete_image(file_url_id)
+            except Exception as cleanup_err:
+                logger.warning(f"Failed to clean up orphaned Cloudinary asset {file_url_id}: {cleanup_err}")
+        raise
     db.refresh(new_doc)
     if pdf_source is not None:
         queue_index(db, new_doc.qa_index)
@@ -136,8 +163,12 @@ def delete_doc(request: Request, doc_id: str, db: Session = Depends(get_db), cur
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="You not authorized to delete this document")
     
-    if doc.file_url_id:
-        delete_image(doc.file_url_id)
-
+    file_url_id = doc.file_url_id
     db.delete(doc)
-    db.commit()
+    db.commit()
+
+    if file_url_id:
+        try:
+            delete_image(file_url_id)
+        except Exception as cleanup_err:
+            logger.warning(f"Failed to delete Cloudinary asset {file_url_id}: {cleanup_err}")

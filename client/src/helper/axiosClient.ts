@@ -8,6 +8,7 @@ const CLIENT_ID = import.meta.env.VITE_OAUTH_CLIENT_ID || "classbuddy-web";
 export const axiosClient = axios.create({
   baseURL: VITE_API_URL,
   withCredentials: true,
+  timeout: 30000,
 });
 
 // Flag and queue to manage concurrent token refreshes
@@ -57,6 +58,7 @@ axiosClient.interceptors.response.use(
     ) {
       if (isRefreshing) {
         // Queue concurrent requests while refresh is in progress
+        originalRequest._retry = true;
         return new Promise((resolve, reject) => {
           failedQueue.push({
             resolve: () => resolve(axiosClient(originalRequest)),
@@ -86,6 +88,7 @@ axiosClient.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         oauthStorage.clearPKCEContext();
+        window.dispatchEvent(new CustomEvent("auth:session-expired"));
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;

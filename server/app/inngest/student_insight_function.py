@@ -1,5 +1,6 @@
 import asyncio
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 import inngest
 from app.core import inngest as core_inngest
 from app.config import db
@@ -8,6 +9,10 @@ from app.dependencies import redis_client
 from langchain_core.messages import HumanMessage
 from app.ai import industry_graph
 from app.schemas.studentInsight import StudentInsightBase
+
+
+def _slugify(value: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]+", "-", value).strip("-").lower() or "default"
 
 
 @core_inngest.inngest_client.create_function(
@@ -21,17 +26,8 @@ from app.schemas.studentInsight import StudentInsightBase
 async def generate_student_insight(ctx: inngest.Context):
     step = ctx.step
 
-    # 1. Determine which users to process
-    if ctx.event.name == "student/industry.generate":
-        # Single user manual request
-        user_tasks = [
-            {
-                "user_id": ctx.event.data["user_id"],
-                "industry": ctx.event.data["industry"],
-            }
-        ]
-    else:
-        # Sunday Cron: Fetch all users who already have insights to refresh them
+    # 1. Cron run: fan out one event per (user_id, industry) instead of looping sequentially
+    if ctx.event.name != "student/industry.generate":
         def fetch_all_targets():
             with db.SessionLocal() as session:
                 results = session.query(
@@ -43,61 +39,76 @@ async def generate_student_insight(ctx: inngest.Context):
 
         async def fetch_targets():
             return await asyncio.to_thread(fetch_all_targets)
+
         user_tasks = await step.run("fetch-refresh-targets", fetch_targets)
-
-    # 2. Loop through tasks (Fan-out pattern is better for scale, but this works for starters)
-    for task in user_tasks:
-        current_user_id = task["user_id"]
-        current_industry = task["industry"]
-
-        # AI Research Step
-        async def run_ai():
-            state = {"industry": [HumanMessage(content=current_industry)]}
-            # Use ainvoke for async Gemini calls
-            async with asyncio.timeout(120):
-                result = await industry_graph.industry_graph.ainvoke(state)
-            content = result["getIndustry"][-1].content
-            return StudentInsightBase.model_validate_json(content).model_dump()
-
-        # Unique step ID per user to avoid Inngest memoization conflicts
-        insight_data = await step.run(f"ai-research-{current_user_id}", run_ai)
-
-        # Database Sync Step
-        def sync_to_db():
-            with db.SessionLocal() as session:
-                insight = (
-                    session.query(StudentInsight)
-                    .filter(
-                        StudentInsight.user_id == current_user_id,
-                        StudentInsight.industry == current_industry,
-                    )
-                    .first()
+        if user_tasks:
+            events = [
+                inngest.Event(
+                    name="student/industry.generate",
+                    data={"user_id": t["user_id"], "industry": t["industry"]},
                 )
+                for t in user_tasks
+            ]
+            await step.send_event("fan-out-industry-insights", events)
+        return {"status": "fanned_out", "count": len(user_tasks)}
 
-                if insight:
-                    # Update existing
-                    for key, value in insight_data.items():
-                        setattr(insight, key, value)
-                    insight.updated_at = datetime.utcnow()
-                else:
-                    # Create new
-                    insight = StudentInsight(
-                        user_id=current_user_id,
-                        industry=current_industry,
-                        **insight_data,
-                    )
-                    session.add(insight)
+    # 2. Single user + industry execution
+    current_user_id = ctx.event.data["user_id"]
+    current_industry = ctx.event.data["industry"]
+    industry_slug = _slugify(current_industry)
+    step_suffix = f"{current_user_id}-{industry_slug}"
 
-                session.commit()
-                return True
+    # AI Research Step
+    async def run_ai():
+        state = {"industry": [HumanMessage(content=current_industry)]}
+        async with asyncio.timeout(120):
+            result = await industry_graph.industry_graph.ainvoke(
+                state,
+                config={"configurable": {"thread_id": f"industry:{current_user_id}:{industry_slug}"}},
+            )
+        content = result["getIndustry"][-1].content
+        return StudentInsightBase.model_validate_json(content).model_dump()
 
-        async def persist_insight():
-            return await asyncio.to_thread(sync_to_db)
-        await step.run(f"db-sync-{current_user_id}", persist_insight)
+    insight_data = await step.run(f"ai-research-{step_suffix}", run_ai)
 
-        # Cache Clear Step
-        async def clear_cache():
-            return await asyncio.to_thread(redis_client.get_redis_client().delete, f"student_insights:{current_user_id}")
-        await step.run(f"clear-cache-{current_user_id}", clear_cache)
+    # Database Sync Step
+    def sync_to_db():
+        with db.SessionLocal() as session:
+            insight = (
+                session.query(StudentInsight)
+                .filter(
+                    StudentInsight.user_id == current_user_id,
+                    StudentInsight.industry == current_industry,
+                )
+                .first()
+            )
 
-    return {"status": "success", "count": len(user_tasks)}
+            if insight:
+                for key, value in insight_data.items():
+                    setattr(insight, key, value)
+                insight.updated_at = datetime.now(timezone.utc)
+            else:
+                insight = StudentInsight(
+                    user_id=current_user_id,
+                    industry=current_industry,
+                    **insight_data,
+                )
+                session.add(insight)
+
+            session.commit()
+            return True
+
+    async def persist_insight():
+        return await asyncio.to_thread(sync_to_db)
+
+    await step.run(f"db-sync-{step_suffix}", persist_insight)
+
+    # Cache Clear Step
+    async def clear_cache():
+        return await asyncio.to_thread(
+            redis_client.get_redis_client().delete,
+            f"student_insights:{current_user_id}",
+        )
+
+    await step.run(f"clear-cache-{step_suffix}", clear_cache)
+    return {"status": "success", "count": 1, "user_id": current_user_id, "industry": current_industry}

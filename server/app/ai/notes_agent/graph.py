@@ -1,4 +1,5 @@
 from langgraph.graph import StateGraph, END
+from app.ai.checkpointer import get_checkpointer
 from app.ai.notes_agent.state import NotesState
 from app.ai.notes_agent.planner import planner_node
 from app.ai.notes_agent.research import research_node
@@ -73,4 +74,4 @@ workflow.add_edge("improve_notes", "evaluate_notes")
 workflow.add_edge("save_notes", END)
 
 # 10. Compile Graph
-graph = workflow.compile()
+graph = workflow.compile(checkpointer=get_checkpointer())

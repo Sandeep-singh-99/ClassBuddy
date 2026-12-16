@@ -14,7 +14,7 @@ import { axiosClient } from "@/helper/axiosClient";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { setHasGroup } from "@/redux/slice/tSlice";
 import { AxiosError } from "axios";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -43,13 +43,27 @@ export default function TInsight() {
     }));
   };
 
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+      }
+    };
+  }, []);
+
   //  Handle file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files && files[0]) {
       const file = files[0];
       try {
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current);
+        }
         const imageUrl = URL.createObjectURL(file);
+        objectUrlRef.current = imageUrl;
         setFormData((prevData) => ({
           ...prevData,
           imageUrl,

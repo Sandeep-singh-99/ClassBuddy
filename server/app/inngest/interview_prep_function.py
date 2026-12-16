@@ -32,7 +32,10 @@ async def generate_interview_questions(ctx: inngest.Context):
 
     async def run_ai_generation():
         async with asyncio.timeout(120):
-            state = await graph.ainvoke({"description": [HumanMessage(content=ctx.event.data["description"])]})
+            state = await graph.ainvoke(
+                {"description": [HumanMessage(content=ctx.event.data["description"])]},
+                config={"configurable": {"thread_id": f"interview:{prep_id}"}},
+            )
         return QuizPayload.model_validate_json(state["quiz"][-1].content).model_dump()
 
     payload = await ctx.step.run("ai-generate-questions", run_ai_generation)

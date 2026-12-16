@@ -31,9 +31,9 @@ export default function DashboardHome() {
   useEffect(() => {
     (async () => {
       const results = await Promise.allSettled([
-        dispatch(studentSubmissionStats()),
-        dispatch(fetchStudentAssignmentStats()),
-        dispatch(fetchStudentPerformanceStats()),
+        dispatch(studentSubmissionStats()).unwrap(),
+        dispatch(fetchStudentAssignmentStats()).unwrap(),
+        dispatch(fetchStudentPerformanceStats()).unwrap(),
       ]);
 
       results.forEach((res, index) => {

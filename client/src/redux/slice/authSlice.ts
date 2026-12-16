@@ -105,6 +105,11 @@ const authSlice = createSlice({
         state.isLoggedIn = false;
       }
     },
+    sessionExpired: (state) => {
+      state.user = null;
+      state.isLoggedIn = false;
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(login.rejected, (state, action) => {
@@ -160,5 +165,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { setUser } = authSlice.actions;
+export const { setUser, sessionExpired } = authSlice.actions;
 export default authSlice.reducer;

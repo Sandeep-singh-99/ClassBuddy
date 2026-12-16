@@ -15,9 +15,10 @@ export const SubmitSubmission = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Submitting assignment failed"
         );
       }
+      return thunkApi.rejectWithValue("Submitting assignment failed");
     }
   }
 );
@@ -31,9 +32,10 @@ export const fetchSubmissionResult = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching submission result failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching submission result failed");
     }
   }
 );
@@ -49,9 +51,10 @@ export const fetchAssignmentStats = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching assignment stats failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching assignment stats failed");
     }
   }
 );
@@ -67,9 +70,10 @@ export const fetchAllStudentSubmissions = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching student submissions failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching student submissions failed");
     }
   }
 );
@@ -83,9 +87,10 @@ export const totalSubmission = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching total submissions failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching total submissions failed");
     }
   }
 );
@@ -101,9 +106,10 @@ export const studentSubmissionStats = createAsyncThunk(
     } catch (error: unknown) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching submission stats failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching submission stats failed");
     }
   }
 );
@@ -119,9 +125,10 @@ export const fetchStudentAssignmentStats = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching student assignment stats failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching student assignment stats failed");
     }
   }
 );
@@ -137,9 +144,10 @@ export const fetchStudentPerformanceStats = createAsyncThunk(
     } catch (error) {
       if (error instanceof AxiosError) {
         return thunkApi.rejectWithValue(
-          error.response?.data?.detail ?? error.message ?? "Fetching notes failed"
+          error.response?.data?.detail ?? error.message ?? "Fetching performance stats failed"
         );
       }
+      return thunkApi.rejectWithValue("Fetching performance stats failed");
     }
   }
 );

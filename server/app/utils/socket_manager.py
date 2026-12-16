@@ -2,6 +2,7 @@ import asyncio
 import json
 from typing import List, Dict
 from fastapi import WebSocket
+from app.core.logger import logger
 from app.dependencies.redis_async_client import redis_async_client
 
 
@@ -12,53 +13,56 @@ class ConnectionManager:
         # Single PubSub instance for this manager
         self.pubsub = redis_async_client.pubsub()
         self.listen_task = None
+        self._lock = asyncio.Lock()
 
     async def connect(self, websocket: WebSocket, group_id: str):
         """Accepts a WebSocket connection and ensures Redis subscription."""
         await websocket.accept()
 
-        if group_id not in self.active_connections:
-            self.active_connections[group_id] = []
-            # Subscribe to the specific group channel
-            await self.pubsub.subscribe(f"chat:{group_id}")
-            print(f"Subscribed to Redis channel: chat:{group_id}")
+        async with self._lock:
+            if group_id not in self.active_connections:
+                self.active_connections[group_id] = []
+                # Subscribe to the specific group channel
+                await self.pubsub.subscribe(f"chat:{group_id}")
+                logger.info(f"Subscribed to Redis channel: chat:{group_id}")
 
-        self.active_connections[group_id].append(websocket)
+            self.active_connections[group_id].append(websocket)
 
-    def disconnect(self, websocket: WebSocket, group_id: str):
+    async def disconnect(self, websocket: WebSocket, group_id: str):
         """Removes a WebSocket connection and cleans up Redis subscription if empty."""
-        if group_id in self.active_connections:
-            if websocket in self.active_connections[group_id]:
-                self.active_connections[group_id].remove(websocket)
+        async with self._lock:
+            conns = self.active_connections.get(group_id)
+            if not conns:
+                return
+            if websocket in conns:
+                conns.remove(websocket)
 
-            if not self.active_connections[group_id]:
+            if not conns:
                 del self.active_connections[group_id]
-                # Unsubscribe to save Redis resources
-                asyncio.create_task(self._safe_unsubscribe(group_id))
+                await self._safe_unsubscribe(group_id)
 
     async def _safe_unsubscribe(self, group_id: str):
         try:
             await self.pubsub.unsubscribe(f"chat:{group_id}")
-            print(f"Unsubscribed from Redis channel: chat:{group_id}")
+            logger.info(f"Unsubscribed from Redis channel: chat:{group_id}")
         except Exception as e:
-            print(f"Error unsubscribing from chat:{group_id}: {e}")
+            logger.warning(f"Error unsubscribing from chat:{group_id}: {e}")
 
     async def broadcast(self, message: dict, group_id: str):
         """
         Publishes a message to the Redis channel.
         The local listener will pick this up and send it to all local clients.
         """
-        # We publish JSON string to Redis
         try:
             await redis_async_client.publish(f"chat:{group_id}", json.dumps(message))
         except Exception as e:
-            print(f"Error publishing to Redis: {e}")
+            logger.error(f"Error publishing to Redis: {e}")
 
     async def start_listener(self):
         """Starts the background Redis listener task."""
         if self.listen_task is None or self.listen_task.done():
             self.listen_task = asyncio.create_task(self.listen_to_redis())
-            print("Redis listener started.")
+            logger.info("Redis listener started.")
 
     async def stop_listener(self):
         """Cancels the background Redis listener task."""
@@ -69,50 +73,60 @@ class ConnectionManager:
             except asyncio.CancelledError:
                 pass
             self.listen_task = None
-            print("Redis listener stopped.")
+            logger.info("Redis listener stopped.")
+
+    async def _reset_pubsub_and_resubscribe(self):
+        """Recreates the Redis PubSub object and resubscribes to all active groups."""
+        async with self._lock:
+            try:
+                await self.pubsub.close()
+            except Exception:
+                pass
+            self.pubsub = redis_async_client.pubsub()
+            channels = [f"chat:{gid}" for gid in self.active_connections.keys()]
+            if channels:
+                await self.pubsub.subscribe(*channels)
+                logger.info(f"Resubscribed to {len(channels)} Redis chat channels.")
 
     async def listen_to_redis(self):
         """
         Continuously listens for messages on subscribed Redis channels
         and broadcasts them to local WebSockets.
         """
-        print("🎧 Listening to Redis Pub/Sub...")
+        logger.info("Listening to Redis Pub/Sub...")
         while True:
             try:
                 async for message in self.pubsub.listen():
                     if message["type"] == "message":
-                        # print(f"📩 Redis Message Received: {message}")
                         channel = message["channel"]
+                        if isinstance(channel, bytes):
+                            channel = channel.decode("utf-8")
                         if ":" in channel:
-                            # Extract group_id from channel name "chat:{group_id}"
-                            group_id = channel.split(":")[1]
+                            group_id = channel.split(":", 1)[1]
                             if group_id in self.active_connections:
                                 try:
                                     data = json.loads(message["data"])
-
-                                    # Broadcast to all local connections for this group
-                                    # Iterate over copy to safely handle potential disconnects during iteration
-                                    count = 0
                                     for connection in list(
-                                        self.active_connections[group_id]
+                                        self.active_connections.get(group_id, [])
                                     ):
                                         try:
                                             await connection.send_json(data)
-                                            count += 1
                                         except Exception as e:
-                                            print(f"Error sending to WS: {e}")
-                                            # Optionally disconnect broken socket here
-                                    # print(f"Sent message to {count} clients in group {group_id}")
+                                            logger.warning(f"Evicting dead WebSocket in {group_id}: {e}")
+                                            await self.disconnect(connection, group_id)
                                 except json.JSONDecodeError:
-                                    print("Error decoding Redis message JSON")
+                                    logger.warning("Error decoding Redis message JSON")
+            except asyncio.CancelledError:
+                raise
             except Exception as e:
-                print(f"❌ Redis listener error: {e}")
-                print("Reconnecting listener in 5 seconds...")
+                logger.error(f"Redis listener error: {e}. Reconnecting in 5 seconds...")
                 await asyncio.sleep(5)
+                try:
+                    await self._reset_pubsub_and_resubscribe()
+                except Exception as resub_err:
+                    logger.error(f"Failed to resubscribe Redis pubsub: {resub_err}")
 
-            # Check if task was cancelled to exit loop
             try:
-                # Add a small sleep to prevent tight loop if listen returns immediately
                 await asyncio.sleep(1)
             except asyncio.CancelledError:
                 break

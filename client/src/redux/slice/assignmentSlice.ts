@@ -15,9 +15,10 @@ export const fetchAssignments = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Fetching assignments failed",
         );
       }
+      return thunkApi.rejectWithValue("Fetching assignments failed");
     }
   },
 );
@@ -33,9 +34,10 @@ export const fetchTeacherAssignments = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Fetching teacher assignments failed",
         );
       }
+      return thunkApi.rejectWithValue("Fetching teacher assignments failed");
     }
   },
 );
@@ -51,9 +53,10 @@ export const fetchAssignmentById = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Fetching assignment failed",
         );
       }
+      return thunkApi.rejectWithValue("Fetching assignment failed");
     }
   },
 );
@@ -73,9 +76,10 @@ export const CreateAssignment = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Creating assignment failed",
         );
       }
+      return thunkApi.rejectWithValue("Creating assignment failed");
     }
   },
 );
@@ -91,9 +95,10 @@ export const GenerateAssignmentById = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Generating assignment failed",
         );
       }
+      return thunkApi.rejectWithValue("Generating assignment failed");
     }
   },
 );
@@ -109,9 +114,10 @@ export const DeleteAssignment = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Deleting assignment failed",
         );
       }
+      return thunkApi.rejectWithValue("Deleting assignment failed");
     }
   },
 );
@@ -129,16 +135,18 @@ export const TotalAssignment = createAsyncThunk(
         return thunkApi.rejectWithValue(
           error.response?.data?.detail ??
             error.message ??
-            "Registration failed",
+            "Fetching total assignments failed",
         );
       }
+      return thunkApi.rejectWithValue("Fetching total assignments failed");
     }
   },
 );
 
 interface AssignmentState {
   assignments: IAssignment[];
-  currentAssignment: any | null;
+  teacherAssignments: IAssignment[];
+  currentAssignment: IAssignment | null;
   loading: boolean;
   error: string | null;
   totalAssignments: number;
@@ -150,6 +158,7 @@ interface TotalAssignmentResponse {
 
 const initialState: AssignmentState = {
   assignments: [],
+  teacherAssignments: [],
   currentAssignment: null,
   loading: false,
   error: null,
@@ -207,6 +216,7 @@ const assignmentSlice = createSlice({
       CreateAssignment.fulfilled,
       (state, action: PayloadAction<IAssignment>) => {
         state.assignments = [action.payload, ...state.assignments];
+        state.teacherAssignments = [action.payload, ...state.teacherAssignments];
         state.loading = false;
         state.error = null;
       },
@@ -245,6 +255,9 @@ const assignmentSlice = createSlice({
       state.assignments = state.assignments.filter(
         (assignment) => assignment.id !== action.meta.arg,
       );
+      state.teacherAssignments = state.teacherAssignments.filter(
+        (assignment) => assignment.id !== action.meta.arg,
+      );
       state.loading = false;
       state.error = null;
     });
@@ -262,7 +275,7 @@ const assignmentSlice = createSlice({
     builder.addCase(
       fetchTeacherAssignments.fulfilled,
       (state, action: PayloadAction<IAssignment[]>) => {
-        state.assignments = action.payload;
+        state.teacherAssignments = action.payload;
         state.loading = false;
         state.error = null;
       },
@@ -270,7 +283,7 @@ const assignmentSlice = createSlice({
 
     builder.addCase(fetchTeacherAssignments.rejected, (state, action) => {
       state.loading = false;
-      state.assignments = [];
+      state.teacherAssignments = [];
       state.error = action.payload as string;
     });
 
