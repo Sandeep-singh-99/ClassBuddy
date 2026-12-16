@@ -14,6 +14,10 @@ os.environ.setdefault("RAZORPAY_KEY_SECRET", "test_razorpay_secret_key_12345")
 os.environ.setdefault("RAZORPAY_KEY_ID", "rzp_test_12345")
 os.environ.setdefault("JWT_SECRET_KEY", "test_jwt_secret_key_for_testing_12345")
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+os.environ.setdefault("GOOGLE_API_KEY", "test_google_api_key_for_testing")
+os.environ.setdefault("GROQ_API_KEY", "test_groq_api_key_for_testing")
+os.environ.setdefault("TAVILY_API_KEY", "test_tavily_api_key_for_testing")
+os.environ.setdefault("INNGEST_DEV", "1")
 
 # Prevent network calls to external Redis cloud during testing
 redis.Redis.ping = MagicMock(return_value=True)
